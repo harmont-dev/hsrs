@@ -1936,4 +1936,80 @@ mod tests {
         assert!(f.return_type.is_none(), "Self return resolves to None (constructor)");
         assert!(matches!(f.kind, FfiFunctionKind::Constructor));
     }
+
+    #[test]
+    fn parse_file_reads_from_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("test.rs");
+        std::fs::write(&src, r#"
+            #[hsrs::enumeration]
+            pub enum Dir { Up, Down }
+        "#).unwrap();
+        let parsed = parse_file(src.as_path()).unwrap();
+        assert_eq!(parsed.enums.len(), 1);
+        assert_eq!(parsed.enums[0].name, "Dir");
+    }
+
+    #[test]
+    fn parse_file_nonexistent_returns_error() {
+        let result = parse_file(std::path::Path::new("/nonexistent/file.rs"));
+        match result {
+            Err(msg) => assert!(msg.contains("failed to read"), "unexpected error: {msg}"),
+            Ok(_) => panic!("expected an error for nonexistent file"),
+        }
+    }
+
+    #[test]
+    fn unknown_function_safety_uses_module_default() {
+        let src = r#"
+            #[hsrs::module]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function(bogus)]
+                    pub fn get(&self) -> i32 { self.x }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[1];
+        assert_eq!(f.safety, FfiSafety::Safe);
+    }
+
+    #[test]
+    fn unrecognized_derive_is_ignored() {
+        let src = r#"
+            #[derive(Clone, Serialize)]
+            #[hsrs::enumeration]
+            pub enum X { A, B }
+        "#;
+        let parsed = parse_source(src);
+        let e = &parsed.enums[0];
+        assert!(!e.has_eq);
+        assert!(!e.has_show);
+        assert!(!e.has_ord);
+    }
+
+    #[test]
+    fn explicit_unit_return_type_becomes_none() {
+        let src = r#"
+            #[hsrs::module]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn noop(&self) -> () {}
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[1];
+        assert!(f.return_type.is_none(), "explicit () return should become None");
+    }
 }
