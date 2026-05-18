@@ -1,0 +1,46 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data V = V
+  { vX :: Int32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct V
+
+data FastRaw
+
+newtype Fast = Fast (ForeignPtr FastRaw)
+
+foreign import ccall unsafe "fast_new" c_fastNew :: IO (Ptr FastRaw)
+foreign import ccall unsafe "fast_snap" c_fastSnap :: Ptr FastRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "fast_slow_snap" c_fastSlowSnap :: Ptr FastRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&fast_free" c_fastFree :: FinalizerPtr FastRaw
+
+
+new :: IO Fast
+new = do
+  ptr <- c_fastNew
+  fp <- newForeignPtr c_fastFree ptr
+  pure (Fast fp)
+
+snap :: Fast -> IO V
+snap (Fast fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_fastSnap ptr
+
+slowSnap :: Fast -> IO V
+slowSnap (Fast fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_fastSlowSnap ptr

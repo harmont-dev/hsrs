@@ -1,0 +1,24 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Color = Color
+  { colorR :: Word8
+  , colorG :: Word8
+  , colorB :: Word8
+  } deriving (Generic, Eq, Show, Ord)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Color

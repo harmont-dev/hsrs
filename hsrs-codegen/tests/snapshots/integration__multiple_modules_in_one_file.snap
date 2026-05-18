@@ -1,0 +1,40 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+
+data AlphaRaw
+
+newtype Alpha = Alpha (ForeignPtr AlphaRaw)
+
+foreign import ccall safe "alpha_new" c_alphaNew :: IO (Ptr AlphaRaw)
+foreign import ccall "&alpha_free" c_alphaFree :: FinalizerPtr AlphaRaw
+
+
+new :: IO Alpha
+new = do
+  ptr <- c_alphaNew
+  fp <- newForeignPtr c_alphaFree ptr
+  pure (Alpha fp)
+data BetaRaw
+
+newtype Beta = Beta (ForeignPtr BetaRaw)
+
+foreign import ccall safe "beta_new" c_betaNew :: IO (Ptr BetaRaw)
+foreign import ccall "&beta_free" c_betaFree :: FinalizerPtr BetaRaw
+
+
+new :: IO Beta
+new = do
+  ptr <- c_betaNew
+  fp <- newForeignPtr c_betaFree ptr
+  pure (Beta fp)

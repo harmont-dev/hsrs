@@ -1,0 +1,50 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+-- | The direction enum.
+newtype Dir = Dir Word8
+  deriving (Storable)
+  deriving (BorshSize, ToBorsh, FromBorsh) via Word8
+
+pattern Up :: Dir
+pattern Up = Dir 0
+
+pattern Down :: Dir
+pattern Down = Dir 1
+
+-- | A coordinate.
+data Pos = Pos
+  { posX :: Int32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Pos
+
+-- | The nav module.
+data NavRaw
+
+newtype Nav = Nav (ForeignPtr NavRaw)
+
+foreign import ccall safe "nav_new" c_navNew :: IO (Ptr NavRaw)
+foreign import ccall "&nav_free" c_navFree :: FinalizerPtr NavRaw
+
+
+-- | Create a new navigator.
+new :: IO Nav
+new = do
+  ptr <- c_navNew
+  fp <- newForeignPtr c_navFree ptr
+  pure (Nav fp)

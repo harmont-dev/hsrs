@@ -1,0 +1,42 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Batch = Batch
+  { batchItems :: [Word32]
+  , batchLabel :: Text
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Batch
+
+data ProcRaw
+
+newtype Proc = Proc (ForeignPtr ProcRaw)
+
+foreign import ccall safe "proc_new" c_procNew :: IO (Ptr ProcRaw)
+foreign import ccall safe "proc_run" c_procRun :: Ptr ProcRaw -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall "&proc_free" c_procFree :: FinalizerPtr ProcRaw
+
+
+new :: IO Proc
+new = do
+  ptr <- c_procNew
+  fp <- newForeignPtr c_procFree ptr
+  pure (Proc fp)
+
+run :: Proc -> Batch -> IO ()
+run (Proc fp) b = withForeignPtr fp $ \ptr ->
+  withBorshArg b $ \bPtr bLen -> c_procRun ptr bPtr bLen

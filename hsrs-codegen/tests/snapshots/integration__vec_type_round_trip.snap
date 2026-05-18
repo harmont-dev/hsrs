@@ -1,0 +1,52 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Point = Point
+  { pointX :: Int32
+  , pointY :: Int32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Point
+
+data CanvasRaw
+
+newtype Canvas = Canvas (ForeignPtr CanvasRaw)
+
+foreign import ccall safe "canvas_new" c_canvasNew :: IO (Ptr CanvasRaw)
+foreign import ccall safe "canvas_points" c_canvasPoints :: Ptr CanvasRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "canvas_add_points" c_canvasAddPoints :: Ptr CanvasRaw -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall safe "canvas_counts" c_canvasCounts :: Ptr CanvasRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&canvas_free" c_canvasFree :: FinalizerPtr CanvasRaw
+
+
+new :: IO Canvas
+new = do
+  ptr <- c_canvasNew
+  fp <- newForeignPtr c_canvasFree ptr
+  pure (Canvas fp)
+
+points :: Canvas -> IO [Point]
+points (Canvas fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_canvasPoints ptr
+
+addPoints :: Canvas -> [Point] -> IO ()
+addPoints (Canvas fp) pts = withForeignPtr fp $ \ptr ->
+  withBorshArg pts $ \ptsPtr ptsLen -> c_canvasAddPoints ptr ptsPtr ptsLen
+
+counts :: Canvas -> IO [Word64]
+counts (Canvas fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_canvasCounts ptr

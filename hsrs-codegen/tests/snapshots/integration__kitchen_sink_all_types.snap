@@ -1,0 +1,85 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+newtype Status = Status Word8
+  deriving (Storable)
+  deriving (BorshSize, ToBorsh, FromBorsh) via Word8
+
+pattern Active :: Status
+pattern Active = Status 0
+
+pattern Inactive :: Status
+pattern Inactive = Status 1
+
+pattern Pending :: Status
+pattern Pending = Status 2
+
+data Config = Config
+  { configMaxSize :: Word64
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Config
+
+data Error = Error
+  { errorCode :: Word32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Error
+
+data EngineRaw
+
+newtype Engine = Engine (ForeignPtr EngineRaw)
+
+foreign import ccall safe "engine_new" c_engineNew :: Ptr Word8 -> Word64 -> IO (Ptr EngineRaw)
+foreign import ccall safe "engine_status" c_engineStatus :: Ptr EngineRaw -> IO Word8
+foreign import ccall safe "engine_items" c_engineItems :: Ptr EngineRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "engine_name" c_engineName :: Ptr EngineRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "engine_set_name" c_engineSetName :: Ptr EngineRaw -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall safe "engine_process" c_engineProcess :: Ptr EngineRaw -> Ptr Word8 -> Word64 -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "engine_find" c_engineFind :: Ptr EngineRaw -> Word64 -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&engine_free" c_engineFree :: FinalizerPtr EngineRaw
+
+
+new :: Config -> IO Engine
+new config =
+  withBorshArg config $ \configPtr configLen ->
+    do
+      ptr <- c_engineNew configPtr configLen
+      fp <- newForeignPtr c_engineFree ptr
+      pure (Engine fp)
+
+status :: Engine -> IO Status
+status (Engine fp) = withForeignPtr fp $ \ptr -> c_engineStatus ptr
+
+items :: Engine -> IO [Word64]
+items (Engine fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineItems ptr
+
+name :: Engine -> IO Text
+name (Engine fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineName ptr
+
+setName :: Engine -> Text -> IO ()
+setName (Engine fp) name = withForeignPtr fp $ \ptr ->
+  withBorshArg name $ \namePtr nameLen -> c_engineSetName ptr namePtr nameLen
+
+process :: Engine -> [Config] -> IO (Either Error Word64)
+process (Engine fp) items = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< withBorshArg items $ \itemsPtr itemsLen -> c_engineProcess ptr itemsPtr itemsLen
+
+find :: Engine -> Word64 -> IO (Maybe Config)
+find (Engine fp) id = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineFind ptr id

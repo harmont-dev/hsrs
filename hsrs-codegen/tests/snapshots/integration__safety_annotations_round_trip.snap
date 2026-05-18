@@ -1,0 +1,39 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+
+data FastRaw
+
+newtype Fast = Fast (ForeignPtr FastRaw)
+
+foreign import ccall unsafe "fast_new" c_fastNew :: IO (Ptr FastRaw)
+foreign import ccall unsafe "fast_get" c_fastGet :: Ptr FastRaw -> IO Int32
+foreign import ccall safe "fast_slow_get" c_fastSlowGet :: Ptr FastRaw -> IO Int32
+foreign import ccall interruptible "fast_blocking" c_fastBlocking :: Ptr FastRaw -> IO Int32
+foreign import ccall "&fast_free" c_fastFree :: FinalizerPtr FastRaw
+
+
+new :: IO Fast
+new = do
+  ptr <- c_fastNew
+  fp <- newForeignPtr c_fastFree ptr
+  pure (Fast fp)
+
+get :: Fast -> IO Int32
+get (Fast fp) = withForeignPtr fp $ \ptr -> c_fastGet ptr
+
+slowGet :: Fast -> IO Int32
+slowGet (Fast fp) = withForeignPtr fp $ \ptr -> c_fastSlowGet ptr
+
+blocking :: Fast -> IO Int32
+blocking (Fast fp) = withForeignPtr fp $ \ptr -> c_fastBlocking ptr

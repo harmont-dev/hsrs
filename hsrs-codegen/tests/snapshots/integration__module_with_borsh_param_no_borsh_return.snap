@@ -1,0 +1,41 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Config = Config
+  { configLevel :: Word32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Config
+
+data SrvRaw
+
+newtype Srv = Srv (ForeignPtr SrvRaw)
+
+foreign import ccall safe "srv_new" c_srvNew :: IO (Ptr SrvRaw)
+foreign import ccall safe "srv_apply" c_srvApply :: Ptr SrvRaw -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall "&srv_free" c_srvFree :: FinalizerPtr SrvRaw
+
+
+new :: IO Srv
+new = do
+  ptr <- c_srvNew
+  fp <- newForeignPtr c_srvFree ptr
+  pure (Srv fp)
+
+apply :: Srv -> Config -> IO ()
+apply (Srv fp) c = withForeignPtr fp $ \ptr ->
+  withBorshArg c $ \cPtr cLen -> c_srvApply ptr cPtr cLen

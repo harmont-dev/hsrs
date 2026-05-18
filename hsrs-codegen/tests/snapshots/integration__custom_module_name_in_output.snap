@@ -1,0 +1,22 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: "source_to_haskell_with_module(src, \"MyApp.FFI.Bindings\")"
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module MyApp.FFI.Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+
+newtype Dir = Dir Word8
+  deriving (Storable)
+
+pattern Up :: Dir
+pattern Up = Dir 0
+
+pattern Down :: Dir
+pattern Down = Dir 1

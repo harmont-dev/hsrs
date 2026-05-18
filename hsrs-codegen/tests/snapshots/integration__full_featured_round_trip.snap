@@ -1,0 +1,86 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+-- | Direction of movement.
+newtype Direction = Direction Word8
+  deriving (Eq, Show, Storable)
+  deriving (BorshSize, ToBorsh, FromBorsh) via Word8
+
+pattern North :: Direction
+pattern North = Direction 0
+
+pattern South :: Direction
+pattern South = Direction 1
+
+pattern East :: Direction
+pattern East = Direction 2
+
+pattern West :: Direction
+pattern West = Direction 3
+
+-- | A 2D position.
+data Position = Position
+  { positionX :: Int32
+  , positionY :: Int32
+  } deriving (Generic, Eq, Show)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Position
+
+-- | Error from the navigator.
+data NavError = NavError
+  { navErrorCode :: Word32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct NavError
+
+-- | Navigation engine.
+data NavigatorRaw
+
+newtype Navigator = Navigator (ForeignPtr NavigatorRaw)
+
+foreign import ccall safe "navigator_new" c_navigatorNew :: IO (Ptr NavigatorRaw)
+foreign import ccall safe "navigator_go" c_navigatorGo :: Ptr NavigatorRaw -> Word8 -> IO ()
+foreign import ccall safe "navigator_position" c_navigatorPosition :: Ptr NavigatorRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "navigator_teleport" c_navigatorTeleport :: Ptr NavigatorRaw -> Ptr Word8 -> Word64 -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "navigator_find" c_navigatorFind :: Ptr NavigatorRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&navigator_free" c_navigatorFree :: FinalizerPtr NavigatorRaw
+
+
+-- | Create a navigator at origin.
+new :: IO Navigator
+new = do
+  ptr <- c_navigatorNew
+  fp <- newForeignPtr c_navigatorFree ptr
+  pure (Navigator fp)
+
+-- | Move in a direction.
+go :: Navigator -> Direction -> IO ()
+go (Navigator fp) dir = withForeignPtr fp $ \ptr -> c_navigatorGo ptr (let (Direction dir') = dir in dir')
+
+-- | Get current position.
+position :: Navigator -> IO Position
+position (Navigator fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_navigatorPosition ptr
+
+-- | Try to teleport, may fail.
+teleport :: Navigator -> Position -> IO (Either NavError Position)
+teleport (Navigator fp) target = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< withBorshArg target $ \targetPtr targetLen -> c_navigatorTeleport ptr targetPtr targetLen
+
+-- | Find something at current position.
+find :: Navigator -> IO (Maybe Int64)
+find (Navigator fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_navigatorFind ptr

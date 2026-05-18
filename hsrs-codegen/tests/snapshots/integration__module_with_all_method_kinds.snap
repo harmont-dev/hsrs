@@ -1,0 +1,43 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+
+data EngineRaw
+
+newtype Engine = Engine (ForeignPtr EngineRaw)
+
+foreign import ccall safe "engine_new" c_engineNew :: IO (Ptr EngineRaw)
+foreign import ccall safe "engine_get" c_engineGet :: Ptr EngineRaw -> IO Int64
+foreign import ccall safe "engine_set" c_engineSet :: Ptr EngineRaw -> Int64 -> IO ()
+foreign import ccall safe "engine_ping" c_enginePing :: Ptr EngineRaw -> IO ()
+foreign import ccall safe "engine_reset" c_engineReset :: Ptr EngineRaw -> IO ()
+foreign import ccall "&engine_free" c_engineFree :: FinalizerPtr EngineRaw
+
+
+new :: IO Engine
+new = do
+  ptr <- c_engineNew
+  fp <- newForeignPtr c_engineFree ptr
+  pure (Engine fp)
+
+get :: Engine -> IO Int64
+get (Engine fp) = withForeignPtr fp $ \ptr -> c_engineGet ptr
+
+set :: Engine -> Int64 -> IO ()
+set (Engine fp) v = withForeignPtr fp $ \ptr -> c_engineSet ptr v
+
+ping :: Engine -> IO ()
+ping (Engine fp) = withForeignPtr fp $ \ptr -> c_enginePing ptr
+
+reset :: Engine -> IO ()
+reset (Engine fp) = withForeignPtr fp $ \ptr -> c_engineReset ptr

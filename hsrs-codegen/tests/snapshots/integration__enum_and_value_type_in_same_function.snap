@@ -1,0 +1,51 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+newtype Mode = Mode Word8
+  deriving (Storable)
+  deriving (BorshSize, ToBorsh, FromBorsh) via Word8
+
+pattern Fast :: Mode
+pattern Fast = Mode 0
+
+pattern Slow :: Mode
+pattern Slow = Mode 1
+
+data Cfg = Cfg
+  { cfgTimeout :: Word64
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Cfg
+
+data AppRaw
+
+newtype App = App (ForeignPtr AppRaw)
+
+foreign import ccall safe "app_new" c_appNew :: IO (Ptr AppRaw)
+foreign import ccall safe "app_configure" c_appConfigure :: Ptr AppRaw -> Word8 -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall "&app_free" c_appFree :: FinalizerPtr AppRaw
+
+
+new :: IO App
+new = do
+  ptr <- c_appNew
+  fp <- newForeignPtr c_appFree ptr
+  pure (App fp)
+
+configure :: App -> Mode -> Cfg -> IO ()
+configure (App fp) m c = withForeignPtr fp $ \ptr ->
+  withBorshArg c $ \cPtr cLen -> c_appConfigure ptr (let (Mode m') = m in m') cPtr cLen

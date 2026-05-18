@@ -1,0 +1,42 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Person = Person
+  { personName :: Text
+  , personAge :: Word32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Person
+
+data DbRaw
+
+newtype Db = Db (ForeignPtr DbRaw)
+
+foreign import ccall safe "db_new" c_dbNew :: IO (Ptr DbRaw)
+foreign import ccall safe "db_get_person" c_dbGetPerson :: Ptr DbRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&db_free" c_dbFree :: FinalizerPtr DbRaw
+
+
+new :: IO Db
+new = do
+  ptr <- c_dbNew
+  fp <- newForeignPtr c_dbFree ptr
+  pure (Db fp)
+
+getPerson :: Db -> IO Person
+getPerson (Db fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_dbGetPerson ptr

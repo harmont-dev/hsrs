@@ -1,0 +1,13 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: "source_to_haskell(\"\")"
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word

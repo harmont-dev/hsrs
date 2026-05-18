@@ -1,0 +1,41 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data State = State
+  { stateX :: Int32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct State
+
+data EngineRaw
+
+newtype Engine = Engine (ForeignPtr EngineRaw)
+
+foreign import ccall safe "engine_new" c_engineNew :: IO (Ptr EngineRaw)
+foreign import ccall safe "engine_get" c_engineGet :: Ptr EngineRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&engine_free" c_engineFree :: FinalizerPtr EngineRaw
+
+
+new :: IO Engine
+new = do
+  ptr <- c_engineNew
+  fp <- newForeignPtr c_engineFree ptr
+  pure (Engine fp)
+
+get :: Engine -> IO State
+get (Engine fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineGet ptr

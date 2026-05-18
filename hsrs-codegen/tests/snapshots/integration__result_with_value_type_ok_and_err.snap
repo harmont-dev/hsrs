@@ -1,0 +1,46 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data Good = Good
+  { goodVal :: Int64
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Good
+
+data Bad = Bad
+  { badCode :: Word32
+  } deriving (Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Bad
+
+data OpRaw
+
+newtype Op = Op (ForeignPtr OpRaw)
+
+foreign import ccall safe "op_new" c_opNew :: IO (Ptr OpRaw)
+foreign import ccall safe "op_run" c_opRun :: Ptr OpRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&op_free" c_opFree :: FinalizerPtr OpRaw
+
+
+new :: IO Op
+new = do
+  ptr <- c_opNew
+  fp <- newForeignPtr c_opFree ptr
+  pure (Op fp)
+
+run :: Op -> IO (Either Bad Good)
+run (Op fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_opRun ptr

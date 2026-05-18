@@ -1,0 +1,39 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import Hsrs.Runtime
+
+data DbRaw
+
+newtype Db = Db (ForeignPtr DbRaw)
+
+foreign import ccall safe "db_new" c_dbNew :: IO (Ptr DbRaw)
+foreign import ccall safe "db_name" c_dbName :: Ptr DbRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "db_set_name" c_dbSetName :: Ptr DbRaw -> Ptr Word8 -> Word64 -> IO ()
+foreign import ccall "&db_free" c_dbFree :: FinalizerPtr DbRaw
+
+
+new :: IO Db
+new = do
+  ptr <- c_dbNew
+  fp <- newForeignPtr c_dbFree ptr
+  pure (Db fp)
+
+name :: Db -> IO Text
+name (Db fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_dbName ptr
+
+setName :: Db -> Text -> IO ()
+setName (Db fp) name = withForeignPtr fp $ \ptr ->
+  withBorshArg name $ \namePtr nameLen -> c_dbSetName ptr namePtr nameLen
