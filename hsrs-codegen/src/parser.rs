@@ -2087,4 +2087,38 @@ mod tests {
         let f = &parsed.modules[0].functions[1];
         assert!(f.return_type.is_none(), "explicit () return should become None");
     }
+
+    #[test]
+    fn module_level_safety_interruptible() {
+        let src = r#"
+            #[hsrs::module(safety = interruptible)]
+            mod example {
+                #[hsrs::data_type]
+                pub struct Example { val: i32 }
+                impl Example {
+                    #[hsrs::function]
+                    pub fn get(&self) -> i32 { self.val }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        assert_eq!(parsed.modules[0].functions[0].safety, FfiSafety::Interruptible);
+    }
+
+    #[test]
+    fn module_level_unknown_safety_defaults_to_safe() {
+        let src = r#"
+            #[hsrs::module(safety = bogus)]
+            mod example {
+                #[hsrs::data_type]
+                pub struct Example { val: i32 }
+                impl Example {
+                    #[hsrs::function]
+                    pub fn get(&self) -> i32 { self.val }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        assert_eq!(parsed.modules[0].functions[0].safety, FfiSafety::Safe);
+    }
 }
