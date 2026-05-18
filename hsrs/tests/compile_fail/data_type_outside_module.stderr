@@ -1,0 +1,7 @@
+error: `#[hsrs::data_type]` must be used inside a `#[hsrs::module]` block
+ --> tests/compile_fail/data_type_outside_module.rs:1:1
+  |
+1 | #[hsrs::data_type]
+  | ^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `hsrs::data_type` (in Nightly builds, run with -Z macro-backtrace for more info)

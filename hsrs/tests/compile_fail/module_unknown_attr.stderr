@@ -1,0 +1,5 @@
+error: unknown module attribute: `bogus`
+ --> tests/compile_fail/module_unknown_attr.rs:1:16
+  |
+1 | #[hsrs::module(bogus = true)]
+  |                ^^^^^

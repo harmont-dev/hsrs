@@ -1,0 +1,5 @@
+error: hsrs::enumeration only supports unit variants
+ --> tests/compile_fail/enum_non_unit_variant.rs:3:5
+  |
+3 |     A(i32),
+  |     ^^^^^^

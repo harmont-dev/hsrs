@@ -1,0 +1,7 @@
+error: `#[hsrs::function]` must be used inside a `#[hsrs::module]` block
+ --> tests/compile_fail/function_outside_module.rs:1:1
+  |
+1 | #[hsrs::function]
+  | ^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `hsrs::function` (in Nightly builds, run with -Z macro-backtrace for more info)
