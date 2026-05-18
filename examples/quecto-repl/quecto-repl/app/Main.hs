@@ -10,9 +10,6 @@ import QuectoVm
 main :: IO ()
 main = do
   vm <- new
-  putStrLn "QuectoVM REPL — a Haskell frontend for a Rust computation engine"
-  putStrLn "Powered by hsrs  ·  type :help for commands, :quit to exit"
-  putStrLn ""
   runInputT defaultSettings (loop vm)
 
 loop :: QuectoVm -> InputT IO ()
@@ -21,14 +18,6 @@ loop vm = do
   case input of
     Nothing      -> pure ()
     Just ":quit" -> pure ()
-    Just ":q"    -> pure ()
-    Just ":help" -> do
-      outputStrLn "  <a> + <b>    addition"
-      outputStrLn "  <a> - <b>    subtraction"
-      outputStrLn "  <a> * <b>    multiplication"
-      outputStrLn "  <a> / <b>    safe division (reports errors)"
-      outputStrLn "  :quit        exit"
-      loop vm
     Just line -> do
       result <- liftIO (eval vm line)
       outputStrLn result
@@ -37,7 +26,7 @@ loop vm = do
 eval :: QuectoVm -> String -> IO String
 eval vm line = case words line of
   [a, op, b] | Just pair <- parsePair a b -> evalOp vm op pair
-  _ -> pure "? try: 6 * 7  (type :help for commands)"
+  _ -> pure "? try: 6 * 7"
 
 evalOp :: QuectoVm -> String -> (Int64, Int64) -> IO String
 evalOp vm op (x, y) = do
