@@ -17,7 +17,7 @@ jobs:
         with:
           tool: cargo-tarpaulin
       - name: Generate coverage
-        run: cargo tarpaulin --workspace --out xml --output-dir coverage
+        run: cargo tarpaulin --workspace --exclude hsrs-macros --out xml --output-dir coverage
       - name: Upload to Codecov
         uses: codecov/codecov-action@v5
         with:
