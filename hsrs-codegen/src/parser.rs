@@ -1522,4 +1522,218 @@ mod tests {
         // origin() returns Point value type
         assert!(matches!(funcs[2].return_type, Some(FfiType::ValueType(ref n)) if n == "Point"));
     }
+
+    #[test]
+    fn rejects_non_unit_enum_variant() {
+        assert_parse_err(
+            r#"
+                #[hsrs::enumeration]
+                pub enum Bad { A(i32), B }
+            "#,
+            "non-unit variant",
+        );
+    }
+
+    #[test]
+    fn rejects_tuple_struct_value_type() {
+        assert_parse_err(
+            r#"
+                #[hsrs::value_type]
+                pub struct Bad(i32, i32);
+            "#,
+            "named fields",
+        );
+    }
+
+    #[test]
+    fn rejects_module_without_data_type() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    pub struct NotMarked { x: i32 }
+                    impl NotMarked {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                    }
+                }
+            "#,
+            "data_type",
+        );
+    }
+
+    #[test]
+    fn rejects_module_without_impl() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                }
+            "#,
+            "no impl",
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_type_in_function_param() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                    impl T {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                        #[hsrs::function]
+                        pub fn bad(&self, x: UnknownType) {}
+                    }
+                }
+            "#,
+            "unknown type",
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_type_in_return() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                    impl T {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                        #[hsrs::function]
+                        pub fn bad(&self) -> UnknownType { todo!() }
+                    }
+                }
+            "#,
+            "unknown type",
+        );
+    }
+
+    #[test]
+    fn rejects_result_with_wrong_arg_count() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                    impl T {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                        #[hsrs::function]
+                        pub fn bad(&self) -> Result<i32> { todo!() }
+                    }
+                }
+            "#,
+            "Result requires exactly 2",
+        );
+    }
+
+    #[test]
+    fn rejects_option_with_wrong_arg_count() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                    impl T {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                        #[hsrs::function]
+                        pub fn bad(&self) -> Option<i32, i32> { todo!() }
+                    }
+                }
+            "#,
+            "Option requires exactly 1",
+        );
+    }
+
+    #[test]
+    fn rejects_unsupported_generic_type() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m {
+                    #[hsrs::data_type]
+                    pub struct T { x: i32 }
+                    impl T {
+                        #[hsrs::function]
+                        pub fn new() -> Self { Self { x: 0 } }
+                        #[hsrs::function]
+                        pub fn bad(&self) -> BTreeMap<i32, i32> { todo!() }
+                    }
+                }
+            "#,
+            "unsupported generic type",
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_rust_syntax() {
+        assert_parse_err("this is not valid rust }{}{", "failed to parse");
+    }
+
+    #[test]
+    fn rejects_non_inline_module() {
+        assert_parse_err(
+            r#"
+                #[hsrs::module]
+                mod m;
+            "#,
+            "inline",
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_type_in_value_type_field() {
+        assert_parse_err(
+            r#"
+                #[hsrs::value_type]
+                pub struct Bad { pub x: UnknownThing }
+            "#,
+            "unknown type",
+        );
+    }
+
+    #[test]
+    fn empty_source_parses_to_empty_file() {
+        let parsed = parse_str("").unwrap();
+        assert!(parsed.enums.is_empty());
+        assert!(parsed.modules.is_empty());
+        assert!(parsed.value_types.is_empty());
+    }
+
+    #[test]
+    fn ignores_non_hsrs_items() {
+        let src = r#"
+            pub struct Regular { x: i32 }
+            pub enum Normal { A, B }
+            pub fn free_function() {}
+        "#;
+        let parsed = parse_str(src).unwrap();
+        assert!(parsed.enums.is_empty());
+        assert!(parsed.modules.is_empty());
+        assert!(parsed.value_types.is_empty());
+    }
+
+    #[test]
+    fn value_type_with_enum_field() {
+        let src = r#"
+            #[hsrs::enumeration]
+            pub enum Color { Red, Green, Blue }
+
+            #[hsrs::value_type]
+            pub struct Pixel { pub color: Color, pub x: i32 }
+        "#;
+        let parsed = parse_str(src).unwrap();
+        assert!(matches!(&parsed.value_types[0].fields[0].ty, FfiType::Enum(n) if n == "Color"));
+    }
 }
