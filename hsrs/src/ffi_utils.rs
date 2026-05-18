@@ -3,13 +3,16 @@
 /// # Safety
 /// `ptr` must point to `len` readable bytes.
 ///
-/// # Panics
-/// Panics if borsh deserialization fails.
+/// # Errors
+/// Returns an error if borsh deserialization fails.
 #[must_use]
-#[allow(unsafe_code, clippy::expect_used, clippy::cast_possible_truncation)]
-pub unsafe fn borsh_deserialize<T: borsh::BorshDeserialize>(ptr: *const u8, len: u64) -> T {
+#[allow(unsafe_code, clippy::cast_possible_truncation)]
+pub unsafe fn borsh_deserialize<T: borsh::BorshDeserialize>(
+    ptr: *const u8,
+    len: u64,
+) -> Result<T, borsh::io::Error> {
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    borsh::from_slice(bytes).expect("hsrs: borsh deserialization failed")
+    borsh::from_slice(bytes)
 }
 
 #[cfg(test)]
@@ -36,7 +39,16 @@ mod tests {
     fn borsh_deserialize_roundtrips() {
         let original: u32 = 42;
         let bytes = borsh::to_vec(&original).unwrap();
-        let result: u32 = unsafe { borsh_deserialize(bytes.as_ptr(), bytes.len() as u64) };
+        let result: u32 = unsafe { borsh_deserialize(bytes.as_ptr(), bytes.len() as u64) }.unwrap();
         assert_eq!(result, original);
+    }
+
+    #[test]
+    fn borsh_deserialize_err_on_bad_data() {
+        let bad: [u8; 1] = [0xFF];
+        let result: Result<u32, _> = unsafe {
+            borsh_deserialize(bad.as_ptr(), bad.len() as u64)
+        };
+        assert!(result.is_err());
     }
 }

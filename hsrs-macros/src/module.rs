@@ -264,7 +264,8 @@ fn build_ffi_params(method: &ImplItemFn, value_type_names: &HashSet<String>) -> 
                     call_tokens.push(quote! {
                         {
                             #[allow(unsafe_code)]
-                            let #name: #ty = unsafe { ::hsrs::borsh_deserialize(#ptr_name, #len_name) };
+                            let #name: #ty = unsafe { ::hsrs::borsh_deserialize(#ptr_name, #len_name) }
+                                .expect("hsrs: borsh deserialization failed");
                             #name
                         }
                     });
