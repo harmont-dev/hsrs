@@ -1985,4 +1985,20 @@ mod tests {
         assert!(enum_pos < vt_pos, "enums before value types");
         assert!(vt_pos < raw_pos, "value types before modules");
     }
+
+    #[test]
+    fn ffi_type_covers_all_variants() {
+        assert_eq!(ffi_type(&FfiType::Unit), "()");
+        assert_eq!(ffi_type(&FfiType::ValueType("Cfg".to_owned())), "Cfg");
+        assert_eq!(ffi_type(&FfiType::String), "()");
+        assert_eq!(ffi_type(&FfiType::Vec(Box::new(FfiType::Uint(8)))), "()");
+        assert_eq!(ffi_type(&FfiType::Option(Box::new(FfiType::Int(32)))), "()");
+        assert_eq!(
+            ffi_type(&FfiType::Result(Box::new(FfiType::Int(32)), Box::new(FfiType::String))),
+            "()"
+        );
+        assert_eq!(ffi_type(&FfiType::Usize), "Word64");
+        assert_eq!(ffi_type(&FfiType::Isize), "Int64");
+        assert_eq!(ffi_type(&FfiType::Enum("Dir".to_owned())), "Word8");
+    }
 }
