@@ -602,3 +602,178 @@ fn custom_module_name_in_output() {
         "should not contain default module name: {output}"
     );
 }
+
+#[test]
+fn empty_source_round_trip() {
+    let hs = source_to_haskell("");
+    assert!(hs.contains("module Bindings where"), "has module header: {hs}");
+    assert!(!hs.contains("BorshBufferRaw"), "no borsh infra: {hs}");
+    assert!(!hs.contains("data "), "no data declarations: {hs}");
+}
+
+#[test]
+fn module_with_all_method_kinds() {
+    let src = r#"
+        #[hsrs::module]
+        mod engine {
+            #[hsrs::data_type]
+            pub struct Engine { val: i64 }
+            impl Engine {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { val: 0 } }
+                #[hsrs::function]
+                pub fn get(&self) -> i64 { self.val }
+                #[hsrs::function]
+                pub fn set(&mut self, v: i64) { self.val = v; }
+                #[hsrs::function]
+                pub fn ping(&self) {}
+                #[hsrs::function]
+                pub fn reset(&mut self) { self.val = 0; }
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("new :: IO Engine"), "constructor sig: {hs}");
+    assert!(hs.contains("get :: Engine -> IO Int64"), "ref method sig: {hs}");
+    assert!(hs.contains("set :: Engine -> Int64 -> IO ()"), "mut method sig: {hs}");
+    assert!(hs.contains("ping :: Engine -> IO ()"), "void ref method: {hs}");
+    assert!(hs.contains("reset :: Engine -> IO ()"), "void mut method: {hs}");
+}
+
+#[test]
+fn module_with_borsh_param_no_borsh_return() {
+    let src = r#"
+        #[hsrs::value_type]
+        pub struct Config { pub level: u32 }
+
+        #[hsrs::module(value_types(Config))]
+        mod srv {
+            #[hsrs::data_type]
+            pub struct Srv { x: i32 }
+            impl Srv {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+                #[hsrs::function]
+                pub fn apply(&mut self, c: Config) {}
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("apply :: Srv -> Config -> IO ()"), "sig: {hs}");
+    assert!(hs.contains("withBorshArg c"), "borsh param: {hs}");
+}
+
+#[test]
+fn mixed_safety_with_borsh() {
+    let src = r#"
+        #[hsrs::value_type]
+        pub struct V { pub x: i32 }
+
+        #[hsrs::module(value_types(V), safety = unsafe)]
+        mod fast {
+            #[hsrs::data_type]
+            pub struct Fast { x: i32 }
+            impl Fast {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+                #[hsrs::function]
+                pub fn snap(&self) -> V { V { x: self.x } }
+                #[hsrs::function(safe)]
+                pub fn slow_snap(&self) -> V { V { x: self.x } }
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("ccall unsafe \"fast_snap\""), "snap inherits unsafe: {hs}");
+    assert!(hs.contains("ccall safe \"fast_slow_snap\""), "slow_snap overridden to safe: {hs}");
+    assert!(hs.contains("fromBorshBuffer"), "borsh return present: {hs}");
+}
+
+#[test]
+fn enum_and_value_type_in_same_function() {
+    let src = r#"
+        #[hsrs::enumeration]
+        pub enum Mode { Fast, Slow }
+
+        #[hsrs::value_type]
+        pub struct Cfg { pub timeout: u64 }
+
+        #[hsrs::module(value_types(Cfg))]
+        mod app {
+            #[hsrs::data_type]
+            pub struct App { x: i32 }
+            impl App {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+                #[hsrs::function]
+                pub fn configure(&mut self, m: Mode, c: Cfg) {}
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("configure :: App -> Mode -> Cfg -> IO ()"), "sig: {hs}");
+    assert!(hs.contains("(let (Mode m') = m in m')"), "enum unwrap: {hs}");
+    assert!(hs.contains("withBorshArg c"), "borsh param: {hs}");
+}
+
+#[test]
+fn result_with_value_type_ok_and_err() {
+    let src = r#"
+        #[hsrs::value_type]
+        pub struct Good { pub val: i64 }
+
+        #[hsrs::value_type]
+        pub struct Bad { pub code: u32 }
+
+        #[hsrs::module(value_types(Good, Bad))]
+        mod op {
+            #[hsrs::data_type]
+            pub struct Op { x: i32 }
+            impl Op {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+                #[hsrs::function]
+                pub fn run(&self) -> Result<Good, Bad> { Ok(Good { val: 1 }) }
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("run :: Op -> IO (Either Bad Good)"), "Result maps to Either: {hs}");
+    assert!(hs.contains("fromBorshBuffer"), "borsh return: {hs}");
+}
+
+#[test]
+fn haddock_on_all_item_types() {
+    let src = r#"
+        /// The direction enum.
+        #[hsrs::enumeration]
+        pub enum Dir { Up, Down }
+
+        /// A coordinate.
+        #[hsrs::value_type]
+        pub struct Pos { pub x: i32 }
+
+        /// The nav module.
+        #[hsrs::module(value_types(Pos))]
+        mod nav {
+            #[hsrs::data_type]
+            pub struct Nav { x: i32 }
+            impl Nav {
+                /// Create a new navigator.
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+            }
+        }
+    "#;
+    let hs = source_to_haskell(src);
+
+    assert!(hs.contains("-- | The direction enum."), "enum haddock: {hs}");
+    assert!(hs.contains("-- | A coordinate."), "value_type haddock: {hs}");
+    assert!(hs.contains("-- | The nav module."), "module haddock: {hs}");
+    assert!(hs.contains("-- | Create a new navigator."), "function haddock: {hs}");
+}
