@@ -29,56 +29,31 @@
 
 use std::path::{Path, PathBuf};
 
+use clap::Parser;
 use hsrs_codegen::{haskell, parser};
 
+/// Generate Haskell FFI bindings from hsrs-annotated Rust source files.
+#[derive(Parser)]
+#[command(version, about)]
+struct Cli {
+    /// Rust source files to process.
+    #[arg(required = true)]
+    sources: Vec<PathBuf>,
+
+    /// Output file path (prints to stdout if omitted).
+    #[arg(short)]
+    o: Option<PathBuf>,
+
+    /// Haskell module name for the generated file.
+    #[arg(short, long, default_value = "Bindings")]
+    module: String,
+}
+
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let mut source_files: Vec<String> = Vec::new();
-    let mut output_file = None;
-    let mut module_name = "Bindings".to_owned();
+    let cli = Cli::parse();
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--module" | "-m" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("--module requires a value");
-                    std::process::exit(1);
-                }
-                module_name = args[i].clone();
-                if module_name.is_empty() {
-                    eprintln!("--module value must not be empty");
-                    std::process::exit(1);
-                }
-            },
-            "-o" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("-o requires a value");
-                    std::process::exit(1);
-                }
-                output_file = Some(args[i].clone());
-            },
-            arg if !arg.starts_with('-') => {
-                source_files.push(arg.to_owned());
-            },
-            other => {
-                eprintln!("unknown flag: {other}");
-                std::process::exit(1);
-            },
-        }
-        i += 1;
-    }
-
-    if source_files.is_empty() {
-        eprintln!("Usage: hsrs-codegen <source.rs>... [-o output.hs] [--module Name]");
-        std::process::exit(1);
-    }
-
-    let paths: Vec<PathBuf> = source_files.iter().map(PathBuf::from).collect();
-    let path_refs: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
-    let parsed = match parser::parse_files(&path_refs) {
+    let paths: Vec<&Path> = cli.sources.iter().map(PathBuf::as_path).collect();
+    let parsed = match parser::parse_files(&paths) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -86,9 +61,9 @@ fn main() {
         },
     };
 
-    let output = haskell::generate(&parsed, &module_name);
+    let output = haskell::generate(&parsed, &cli.module);
 
-    if let Some(out_path) = output_file {
+    if let Some(out_path) = cli.o {
         std::fs::write(&out_path, &output).unwrap_or_else(|e| {
             eprintln!("Failed to write: {e}");
             std::process::exit(1);

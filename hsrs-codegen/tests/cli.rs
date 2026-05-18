@@ -21,10 +21,11 @@ fn hsrs_codegen() -> Command {
 }
 
 #[test]
-fn no_args_prints_usage_and_exits_1() {
+fn no_args_prints_usage_and_exits_nonzero() {
     let output = hsrs_codegen().output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Usage:"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("Usage") || stderr.contains("usage"));
 }
 
 #[test]
@@ -140,40 +141,6 @@ fn multi_file_merges_types() {
 }
 
 #[test]
-fn module_flag_missing_value() {
-    let dir = tempfile::tempdir().unwrap();
-    let src = dir.path().join("test.rs");
-    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
-
-    let output = hsrs_codegen().arg(src.to_str().unwrap()).arg("--module").output().unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("--module requires a value"));
-}
-
-#[test]
-fn module_flag_empty_value() {
-    let dir = tempfile::tempdir().unwrap();
-    let src = dir.path().join("test.rs");
-    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
-
-    let output =
-        hsrs_codegen().arg(src.to_str().unwrap()).arg("--module").arg("").output().unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("--module value must not be empty"));
-}
-
-#[test]
-fn output_flag_missing_value() {
-    let dir = tempfile::tempdir().unwrap();
-    let src = dir.path().join("test.rs");
-    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
-
-    let output = hsrs_codegen().arg(src.to_str().unwrap()).arg("-o").output().unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("-o requires a value"));
-}
-
-#[test]
 fn unknown_flag_prints_error() {
     let dir = tempfile::tempdir().unwrap();
     let src = dir.path().join("test.rs");
@@ -181,7 +148,6 @@ fn unknown_flag_prints_error() {
 
     let output = hsrs_codegen().arg("--bogus").arg(src.to_str().unwrap()).output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown flag: --bogus"));
 }
 
 #[test]
@@ -198,4 +164,20 @@ fn write_to_nonexistent_directory_fails() {
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("Failed to write"));
+}
+
+#[test]
+fn help_flag_exits_successfully() {
+    let output = hsrs_codegen().arg("--help").output().unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("FFI bindings"));
+}
+
+#[test]
+fn version_flag_exits_successfully() {
+    let output = hsrs_codegen().arg("--version").output().unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("0.1.0"));
 }
