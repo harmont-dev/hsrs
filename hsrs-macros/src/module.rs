@@ -77,10 +77,11 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
                     reexports.push((s.vis.clone(), s.ident.clone()));
                 }
             },
-            Item::Enum(e) if has_hsrs_attr(&e.attrs, "enumeration") => {
-                if !matches!(e.vis, syn::Visibility::Inherited) {
-                    reexports.push((e.vis.clone(), e.ident.clone()));
-                }
+            Item::Enum(e)
+                if has_hsrs_attr(&e.attrs, "enumeration")
+                    && !matches!(e.vis, syn::Visibility::Inherited) =>
+            {
+                reexports.push((e.vis.clone(), e.ident.clone()));
             },
             _ => {},
         }
