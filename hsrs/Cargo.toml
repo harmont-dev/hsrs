@@ -3,9 +3,14 @@ name = "hsrs"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+description = "Type-safe Rust-to-Haskell FFI with automatic binding generation"
+repository = "https://github.com/harmont-dev/hsrs"
+readme = "../README.md"
+keywords = ["ffi", "haskell", "bindings", "codegen"]
+categories = ["development-tools::ffi", "api-bindings"]
 
 [dependencies]
-hsrs-macros = { path = "../hsrs-macros" }
+hsrs-macros = { version = "0.1.0", path = "../hsrs-macros" }
 safer-ffi = { version = "0.2.0-rc1", features = ["alloc"] }
 borsh = { workspace = true }
 

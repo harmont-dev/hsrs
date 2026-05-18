@@ -3,6 +3,11 @@ name = "hsrs-macros"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+description = "Proc macros for hsrs Rust-to-Haskell FFI bindings"
+repository = "https://github.com/harmont-dev/hsrs"
+readme = "../README.md"
+keywords = ["ffi", "haskell", "bindings", "proc-macro"]
+categories = ["development-tools::ffi"]
 
 [lib]
 proc-macro = true
