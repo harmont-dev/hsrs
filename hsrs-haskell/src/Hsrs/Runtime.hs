@@ -10,17 +10,18 @@ module Hsrs.Runtime
   , BorshSize
   , ToBorsh
   , FromBorsh
-  , AsStruct
+  , AsStruct(..)
   , serialiseBorsh
   , deserialiseBorsh
     -- * Re-exports for generated code
   , Text
   ) where
 
-import Codec.Borsh (AsStruct, BorshSize, FromBorsh, ToBorsh, deserialiseBorsh, serialiseBorsh)
+import Codec.Borsh (AsStruct(..), BorshSize, FromBorsh, ToBorsh, deserialiseBorsh, serialiseBorsh)
 import Control.Exception (Exception, throwIO)
 import Data.Text (Text)
 import Data.ByteString (packCStringLen, useAsCStringLen)
+import qualified Data.ByteString.Lazy as LBS
 import Data.Word (Word8, Word64)
 import Foreign (FinalizerPtr, Ptr, castPtr, newForeignPtr, withForeignPtr)
 
@@ -42,11 +43,11 @@ fromBorshBuffer bufPtr = do
     len <- c_hsrsBorshLen p
     dataPtr <- c_hsrsBorshPtr p
     bs <- packCStringLen (castPtr dataPtr, fromIntegral len)
-    case deserialiseBorsh bs of
+    case deserialiseBorsh (LBS.fromStrict bs) of
       Left err -> throwIO (HsrsDeserialiseError (show err))
       Right val -> pure val
 
 withBorshArg :: ToBorsh a => a -> (Ptr Word8 -> Word64 -> IO b) -> IO b
 withBorshArg val f =
-  useAsCStringLen (serialiseBorsh val) $ \(ptr, len) ->
+  useAsCStringLen (LBS.toStrict (serialiseBorsh val)) $ \(ptr, len) ->
     f (castPtr ptr) (fromIntegral len)

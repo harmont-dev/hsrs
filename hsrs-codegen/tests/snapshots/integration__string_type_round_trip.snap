@@ -12,6 +12,7 @@ import Foreign.C.Types
 import Data.Int
 import Data.Word
 import GHC.Generics (Generic)
+import qualified Generics.SOP
 import Hsrs.Runtime
 
 data DbRaw

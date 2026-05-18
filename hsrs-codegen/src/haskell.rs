@@ -37,8 +37,11 @@ pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
         .any(|m| m.functions.iter().any(|f| f.borsh_return || !f.borsh_params.is_empty()));
 
     if has_value_types {
+        out.push_str("{-# LANGUAGE DeriveAnyClass #-}\n");
         out.push_str("{-# LANGUAGE DeriveGeneric #-}\n");
+        out.push_str("{-# LANGUAGE DerivingStrategies #-}\n");
         out.push_str("{-# LANGUAGE DerivingVia #-}\n");
+        out.push_str("{-# LANGUAGE UndecidableInstances #-}\n");
     }
 
     out.push_str(&format!("\nmodule {} where\n\n", module_name));
@@ -49,6 +52,7 @@ pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
 
     if has_value_types || has_borsh_functions {
         out.push_str("import GHC.Generics (Generic)\n");
+        out.push_str("import qualified Generics.SOP\n");
         out.push_str("import Hsrs.Runtime\n");
     }
 
@@ -91,14 +95,21 @@ fn generate_enum(out: &mut String, e: &FfiEnum, with_borsh: bool) {
     derives.push("Storable");
 
     emit_haddock(out, &e.docs);
-    out.push_str(&format!(
-        "newtype {} = {} Word8\n  deriving ({})\n",
-        e.name,
-        e.name,
-        derives.join(", ")
-    ));
     if with_borsh {
+        out.push_str(&format!(
+            "newtype {} = {} Word8\n  deriving newtype ({})\n",
+            e.name,
+            e.name,
+            derives.join(", ")
+        ));
         out.push_str("  deriving (BorshSize, ToBorsh, FromBorsh) via Word8\n");
+    } else {
+        out.push_str(&format!(
+            "newtype {} = {} Word8\n  deriving ({})\n",
+            e.name,
+            e.name,
+            derives.join(", ")
+        ));
     }
     out.push('\n');
     for (i, variant) in e.variants.iter().enumerate() {
@@ -134,7 +145,8 @@ fn generate_value_type(out: &mut String, vt: &FfiValueType) {
     if vt.has_ord {
         derives.push("Ord");
     }
-    out.push_str(&format!(" deriving ({})\n", derives.join(", ")));
+    out.push_str(&format!(" deriving stock ({})\n", derives.join(", ")));
+    out.push_str("  deriving anyclass (Generics.SOP.Generic)\n");
     out.push_str(&format!(
         "  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct {}\n\n",
         vt.name
@@ -940,7 +952,7 @@ mod tests {
         assert!(output.contains("data Point = Point"), "data decl: {output}");
         assert!(output.contains("pointX :: Int32"), "field x: {output}");
         assert!(output.contains("pointY :: Int32"), "field y: {output}");
-        assert!(output.contains("deriving (Generic, Eq, Show)"), "derives: {output}");
+        assert!(output.contains("deriving stock (Generic, Eq, Show)"), "derives: {output}");
         assert!(
             output.contains("deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Point"),
             "borsh: {output}"
@@ -1902,8 +1914,8 @@ mod tests {
         assert!(output.contains("newtype Color = Color Word8"), "color: {output}");
         assert!(output.contains("newtype Shape = Shape Word8"), "shape: {output}");
         assert!(output.contains("data Pixel = Pixel"), "pixel: {output}");
-        assert!(output.contains("deriving (Eq, Storable)"), "color derives: {output}");
-        assert!(output.contains("deriving (Show, Storable)"), "shape derives: {output}");
+        assert!(output.contains("deriving newtype (Eq, Storable)"), "color derives: {output}");
+        assert!(output.contains("deriving newtype (Show, Storable)"), "shape derives: {output}");
     }
 
     #[test]

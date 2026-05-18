@@ -1,5 +1,6 @@
 module Main where
 
+import Control.Monad.IO.Class (liftIO)
 import Data.Int (Int64)
 import System.Console.Haskeline
 import Text.Read (readMaybe)

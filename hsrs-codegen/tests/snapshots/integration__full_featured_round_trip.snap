@@ -4,8 +4,11 @@ expression: source_to_haskell(src)
 ---
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 module Bindings where
 
@@ -14,11 +17,12 @@ import Foreign.C.Types
 import Data.Int
 import Data.Word
 import GHC.Generics (Generic)
+import qualified Generics.SOP
 import Hsrs.Runtime
 
 -- | Direction of movement.
 newtype Direction = Direction Word8
-  deriving (Eq, Show, Storable)
+  deriving newtype (Eq, Show, Storable)
   deriving (BorshSize, ToBorsh, FromBorsh) via Word8
 
 pattern North :: Direction
@@ -37,13 +41,15 @@ pattern West = Direction 3
 data Position = Position
   { positionX :: Int32
   , positionY :: Int32
-  } deriving (Generic, Eq, Show)
+  } deriving stock (Generic, Eq, Show)
+  deriving anyclass (Generics.SOP.Generic)
   deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Position
 
 -- | Error from the navigator.
 data NavError = NavError
   { navErrorCode :: Word32
-  } deriving (Generic)
+  } deriving stock (Generic)
+  deriving anyclass (Generics.SOP.Generic)
   deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct NavError
 
 -- | Navigation engine.

@@ -4,8 +4,11 @@ expression: source_to_haskell(src)
 ---
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 module Bindings where
 
@@ -14,10 +17,11 @@ import Foreign.C.Types
 import Data.Int
 import Data.Word
 import GHC.Generics (Generic)
+import qualified Generics.SOP
 import Hsrs.Runtime
 
 newtype Mode = Mode Word8
-  deriving (Storable)
+  deriving newtype (Storable)
   deriving (BorshSize, ToBorsh, FromBorsh) via Word8
 
 pattern Fast :: Mode
@@ -28,7 +32,8 @@ pattern Slow = Mode 1
 
 data Cfg = Cfg
   { cfgTimeout :: Word64
-  } deriving (Generic)
+  } deriving stock (Generic)
+  deriving anyclass (Generics.SOP.Generic)
   deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Cfg
 
 data AppRaw

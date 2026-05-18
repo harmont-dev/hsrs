@@ -18,11 +18,6 @@ executable quecto-repl
   ghc-options:      -Wall
 
   if os(darwin)
-    extra-libraries: quecto_vm
-    -- Rust static libraries require these system frameworks on macOS
-    ghc-options:
-      -optl-framework -optl-CoreFoundation
-      -optl-framework -optl-Security
+    extra-libraries: quecto_vm iconv System
   else
-    -- Rust static libraries require these system libs on Linux
     extra-libraries: quecto_vm pthread dl m

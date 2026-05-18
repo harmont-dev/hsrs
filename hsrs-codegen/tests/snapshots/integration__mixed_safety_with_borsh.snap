@@ -4,8 +4,11 @@ expression: source_to_haskell(src)
 ---
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 module Bindings where
 
@@ -14,11 +17,13 @@ import Foreign.C.Types
 import Data.Int
 import Data.Word
 import GHC.Generics (Generic)
+import qualified Generics.SOP
 import Hsrs.Runtime
 
 data V = V
   { vX :: Int32
-  } deriving (Generic)
+  } deriving stock (Generic)
+  deriving anyclass (Generics.SOP.Generic)
   deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct V
 
 data FastRaw
