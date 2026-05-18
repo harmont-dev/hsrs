@@ -2001,4 +2001,47 @@ mod tests {
         assert_eq!(ffi_type(&FfiType::Isize), "Int64");
         assert_eq!(ffi_type(&FfiType::Enum("Dir".to_owned())), "Word8");
     }
+
+    #[test]
+    fn constructor_with_mixed_borsh_and_non_borsh_params() {
+        let parsed = ParsedFile {
+            enums: vec![],
+            value_types: vec![FfiValueType {
+                name: "Cfg".to_owned(),
+                fields: vec![FfiField { name: "x".to_owned(), ty: FfiType::Int(32) }],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![],
+            }],
+            modules: vec![FfiModule {
+                name: "app".to_owned(),
+                struct_name: "App".to_owned(),
+                functions: vec![
+                    FfiFunction {
+                        rust_name: "new".to_owned(),
+                        c_name: "app_new".to_owned(),
+                        kind: FfiFunctionKind::Constructor,
+                        safety: FfiSafety::Safe,
+                        params: vec![
+                            FfiParam { name: "count".to_owned(), ty: FfiType::Uint(32) },
+                            FfiParam {
+                                name: "cfg".to_owned(),
+                                ty: FfiType::ValueType("Cfg".to_owned()),
+                            },
+                        ],
+                        return_type: None,
+                        docs: vec![],
+                        borsh_return: false,
+                        borsh_params: vec!["cfg".to_owned()],
+                    },
+                    destructor(),
+                ],
+                docs: vec![],
+            }],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("count"), "non-borsh param present: {output}");
+        assert!(output.contains("withBorshArg cfg"), "borsh param wrapped: {output}");
+    }
 }
