@@ -145,11 +145,7 @@ fn module_flag_missing_value() {
     let src = dir.path().join("test.rs");
     std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
 
-    let output = hsrs_codegen()
-        .arg(src.to_str().unwrap())
-        .arg("--module")
-        .output()
-        .unwrap();
+    let output = hsrs_codegen().arg(src.to_str().unwrap()).arg("--module").output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("--module requires a value"));
 }
@@ -160,12 +156,8 @@ fn module_flag_empty_value() {
     let src = dir.path().join("test.rs");
     std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
 
-    let output = hsrs_codegen()
-        .arg(src.to_str().unwrap())
-        .arg("--module")
-        .arg("")
-        .output()
-        .unwrap();
+    let output =
+        hsrs_codegen().arg(src.to_str().unwrap()).arg("--module").arg("").output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("--module value must not be empty"));
 }
@@ -176,11 +168,7 @@ fn output_flag_missing_value() {
     let src = dir.path().join("test.rs");
     std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
 
-    let output = hsrs_codegen()
-        .arg(src.to_str().unwrap())
-        .arg("-o")
-        .output()
-        .unwrap();
+    let output = hsrs_codegen().arg(src.to_str().unwrap()).arg("-o").output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("-o requires a value"));
 }
@@ -191,11 +179,7 @@ fn unknown_flag_prints_error() {
     let src = dir.path().join("test.rs");
     std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
 
-    let output = hsrs_codegen()
-        .arg("--bogus")
-        .arg(src.to_str().unwrap())
-        .output()
-        .unwrap();
+    let output = hsrs_codegen().arg("--bogus").arg(src.to_str().unwrap()).output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("unknown flag: --bogus"));
 }

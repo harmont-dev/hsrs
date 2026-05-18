@@ -459,7 +459,7 @@ fn resolve_type(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{FfiSafety, FfiFunctionKind};
+    use crate::ir::{FfiFunctionKind, FfiSafety};
 
     fn parse_source(src: &str) -> ParsedFile {
         parse_str(src).unwrap()
@@ -1787,7 +1787,9 @@ mod tests {
         "#;
         let parsed = parse_source(src);
         let ret = parsed.modules[0].functions[1].return_type.as_ref().unwrap();
-        assert!(matches!(ret, FfiType::Option(inner) if matches!(**inner, FfiType::ValueType(ref n) if n == "Item")));
+        assert!(
+            matches!(ret, FfiType::Option(inner) if matches!(**inner, FfiType::ValueType(ref n) if n == "Item"))
+        );
     }
 
     #[test]
@@ -1941,10 +1943,14 @@ mod tests {
     fn parse_file_reads_from_disk() {
         let dir = tempfile::tempdir().unwrap();
         let src = dir.path().join("test.rs");
-        std::fs::write(&src, r#"
+        std::fs::write(
+            &src,
+            r#"
             #[hsrs::enumeration]
             pub enum Dir { Up, Down }
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         let parsed = parse_file(src.as_path()).unwrap();
         assert_eq!(parsed.enums.len(), 1);
         assert_eq!(parsed.enums[0].name, "Dir");

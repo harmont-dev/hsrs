@@ -1583,11 +1583,7 @@ mod tests {
 
     #[test]
     fn empty_parsed_file_produces_minimal_output() {
-        let parsed = ParsedFile {
-            enums: vec![],
-            modules: vec![],
-            value_types: vec![],
-        };
+        let parsed = ParsedFile { enums: vec![], modules: vec![], value_types: vec![] };
         let output = generate(&parsed, "Bindings");
         assert!(output.contains("module Bindings where"));
         assert!(output.contains("import Foreign"));
@@ -1606,7 +1602,10 @@ mod tests {
                 safety: FfiSafety::Safe,
                 params: vec![
                     FfiParam { name: "left".to_owned(), ty: FfiType::ValueType("Half".to_owned()) },
-                    FfiParam { name: "right".to_owned(), ty: FfiType::ValueType("Half".to_owned()) },
+                    FfiParam {
+                        name: "right".to_owned(),
+                        ty: FfiType::ValueType("Half".to_owned()),
+                    },
                 ],
                 return_type: None,
                 docs: vec![],
@@ -1628,9 +1627,10 @@ mod tests {
                 c_name: "engine_transform".to_owned(),
                 kind: FfiFunctionKind::MutMethod,
                 safety: FfiSafety::Safe,
-                params: vec![
-                    FfiParam { name: "input".to_owned(), ty: FfiType::ValueType("V".to_owned()) },
-                ],
+                params: vec![FfiParam {
+                    name: "input".to_owned(),
+                    ty: FfiType::ValueType("V".to_owned()),
+                }],
                 return_type: Some(FfiType::ValueType("V".to_owned())),
                 docs: vec![],
                 borsh_return: true,
@@ -1707,7 +1707,10 @@ mod tests {
                         kind: FfiFunctionKind::MutMethod,
                         safety: FfiSafety::Safe,
                         params: vec![
-                            FfiParam { name: "mode".to_owned(), ty: FfiType::Enum("Mode".to_owned()) },
+                            FfiParam {
+                                name: "mode".to_owned(),
+                                ty: FfiType::Enum("Mode".to_owned()),
+                            },
                             FfiParam { name: "count".to_owned(), ty: FfiType::Int(32) },
                         ],
                         return_type: None,
@@ -1745,13 +1748,20 @@ mod tests {
                 has_eq: false,
                 has_show: false,
                 has_ord: false,
-                docs: vec![" First line.".to_owned(), " Second line.".to_owned(), " Third line.".to_owned()],
+                docs: vec![
+                    " First line.".to_owned(),
+                    " Second line.".to_owned(),
+                    " Third line.".to_owned(),
+                ],
             }],
             modules: vec![],
             value_types: vec![],
         };
         let output = generate(&parsed, "Bindings");
-        assert!(output.contains("-- | First line.\n-- Second line.\n-- Third line."), "multi-line haddock: {output}");
+        assert!(
+            output.contains("-- | First line.\n-- Second line.\n-- Third line."),
+            "multi-line haddock: {output}"
+        );
     }
 
     #[test]
@@ -1780,10 +1790,10 @@ mod tests {
                 c_name: "engine_sizes".to_owned(),
                 kind: FfiFunctionKind::MutMethod,
                 safety: FfiSafety::Safe,
-                params: vec![
-                    FfiParam { name: "a".to_owned(), ty: FfiType::Usize },
-                    FfiParam { name: "b".to_owned(), ty: FfiType::Isize },
-                ],
+                params: vec![FfiParam { name: "a".to_owned(), ty: FfiType::Usize }, FfiParam {
+                    name: "b".to_owned(),
+                    ty: FfiType::Isize,
+                }],
                 return_type: Some(FfiType::Usize),
                 docs: vec![],
                 borsh_return: false,
@@ -1803,9 +1813,7 @@ mod tests {
                 c_name: "engine_check".to_owned(),
                 kind: FfiFunctionKind::RefMethod,
                 safety: FfiSafety::Safe,
-                params: vec![
-                    FfiParam { name: "flag".to_owned(), ty: FfiType::Bool },
-                ],
+                params: vec![FfiParam { name: "flag".to_owned(), ty: FfiType::Bool }],
                 return_type: Some(FfiType::Bool),
                 docs: vec![],
                 borsh_return: false,
@@ -1824,9 +1832,7 @@ mod tests {
             modules: vec![],
             value_types: vec![FfiValueType {
                 name: "Wrapper".to_owned(),
-                fields: vec![
-                    FfiField { name: "inner".to_owned(), ty: FfiType::Int(64) },
-                ],
+                fields: vec![FfiField { name: "inner".to_owned(), ty: FfiType::Int(64) }],
                 has_eq: false,
                 has_show: false,
                 has_ord: false,
@@ -1845,28 +1851,32 @@ mod tests {
                 FfiEnum {
                     name: "Color".to_owned(),
                     variants: vec!["R".to_owned(), "G".to_owned(), "B".to_owned()],
-                    has_eq: true, has_show: false, has_ord: false,
+                    has_eq: true,
+                    has_show: false,
+                    has_ord: false,
                     docs: vec![],
                 },
                 FfiEnum {
                     name: "Shape".to_owned(),
                     variants: vec!["Circle".to_owned(), "Square".to_owned()],
-                    has_eq: false, has_show: true, has_ord: false,
+                    has_eq: false,
+                    has_show: true,
+                    has_ord: false,
                     docs: vec![],
                 },
             ],
             modules: vec![],
-            value_types: vec![
-                FfiValueType {
-                    name: "Pixel".to_owned(),
-                    fields: vec![
-                        FfiField { name: "x".to_owned(), ty: FfiType::Int(32) },
-                        FfiField { name: "y".to_owned(), ty: FfiType::Int(32) },
-                    ],
-                    has_eq: false, has_show: false, has_ord: false,
-                    docs: vec![],
-                },
-            ],
+            value_types: vec![FfiValueType {
+                name: "Pixel".to_owned(),
+                fields: vec![FfiField { name: "x".to_owned(), ty: FfiType::Int(32) }, FfiField {
+                    name: "y".to_owned(),
+                    ty: FfiType::Int(32),
+                }],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![],
+            }],
         };
         let output = generate(&parsed, "Bindings");
         assert!(output.contains("newtype Color = Color Word8"), "color: {output}");
@@ -1882,7 +1892,9 @@ mod tests {
             enums: vec![FfiEnum {
                 name: "E".to_owned(),
                 variants: vec!["A".to_owned()],
-                has_eq: false, has_show: false, has_ord: false,
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
                 docs: vec![],
             }],
             modules: vec![FfiModule {
@@ -1917,7 +1929,9 @@ mod tests {
             value_types: vec![FfiValueType {
                 name: "V".to_owned(),
                 fields: vec![FfiField { name: "x".to_owned(), ty: FfiType::Int(32) }],
-                has_eq: false, has_show: false, has_ord: false,
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
                 docs: vec![],
             }],
         };
