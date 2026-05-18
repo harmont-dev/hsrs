@@ -36,17 +36,7 @@ pub fn parse_sources(sources: &[&str]) -> Result<ParsedFile, String> {
     let mut all_modules = Vec::new();
 
     for file in &files {
-        for item in &file.items {
-            match item {
-                Item::Enum(e) if has_hsrs_attr(&e.attrs, "enumeration") => {
-                    all_enums.push(parse_enum(e)?);
-                },
-                Item::Struct(s) if has_hsrs_attr(&s.attrs, "value_type") => {
-                    all_value_types.push(parse_value_type(s, &all_enums, &all_value_types)?);
-                },
-                _ => {},
-            }
-        }
+        collect_annotated_types(&file.items, &mut all_enums, &mut all_value_types)?;
     }
 
     for file in &files {
@@ -84,6 +74,31 @@ fn has_hsrs_attr(attrs: &[syn::Attribute], name: &str) -> bool {
         let segs: Vec<_> = attr.path().segments.iter().map(|s| s.ident.to_string()).collect();
         segs == vec!["hsrs", name]
     })
+}
+
+fn collect_annotated_types(
+    items: &[Item],
+    all_enums: &mut Vec<FfiEnum>,
+    all_value_types: &mut Vec<FfiValueType>,
+) -> Result<(), String> {
+    for item in items {
+        match item {
+            Item::Enum(e) if has_hsrs_attr(&e.attrs, "enumeration") => {
+                all_enums.push(parse_enum(e)?);
+            },
+            Item::Struct(s) if has_hsrs_attr(&s.attrs, "value_type") => {
+                let vt = parse_value_type(s, all_enums, all_value_types)?;
+                all_value_types.push(vt);
+            },
+            Item::Mod(m) if has_hsrs_attr(&m.attrs, "module") => {
+                if let Some(content) = &m.content {
+                    collect_annotated_types(&content.1, all_enums, all_value_types)?;
+                }
+            },
+            _ => {},
+        }
+    }
+    Ok(())
 }
 
 fn extract_docs(attrs: &[syn::Attribute]) -> Vec<String> {
@@ -2016,6 +2031,41 @@ mod tests {
         assert!(!e.has_eq);
         assert!(!e.has_show);
         assert!(!e.has_ord);
+    }
+
+    #[test]
+    fn discovers_types_inside_module() {
+        let src = r#"
+            #[hsrs::module]
+            mod engine {
+                #[hsrs::enumeration]
+                pub enum Mode { Fast, Slow }
+
+                #[hsrs::value_type]
+                pub struct Config { pub level: u32 }
+
+                #[hsrs::data_type]
+                pub struct Engine { x: i32 }
+                impl Engine {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn set_mode(&mut self, m: Mode) {}
+                    #[hsrs::function]
+                    pub fn get_config(&self) -> Config { Config { level: 0 } }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        assert_eq!(parsed.enums.len(), 1);
+        assert_eq!(parsed.enums[0].name, "Mode");
+        assert_eq!(parsed.value_types.len(), 1);
+        assert_eq!(parsed.value_types[0].name, "Config");
+        assert_eq!(parsed.modules.len(), 1);
+        let funcs = &parsed.modules[0].functions;
+        assert!(matches!(&funcs[1].params[0].ty, FfiType::Enum(n) if n == "Mode"));
+        assert!(matches!(&funcs[2].return_type, Some(FfiType::ValueType(n)) if n == "Config"));
+        assert!(funcs[2].borsh_return);
     }
 
     #[test]
