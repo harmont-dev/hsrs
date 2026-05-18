@@ -1580,4 +1580,358 @@ mod tests {
         assert!(output.contains("module MyApp.Ffi where"), "got: {output}");
         assert!(!output.contains("module Bindings where"));
     }
+
+    #[test]
+    fn empty_parsed_file_produces_minimal_output() {
+        let parsed = ParsedFile {
+            enums: vec![],
+            modules: vec![],
+            value_types: vec![],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("module Bindings where"));
+        assert!(output.contains("import Foreign"));
+        assert!(!output.contains("BorshBufferRaw"));
+        assert!(!output.contains("Codec.Borsh"));
+        assert!(!output.contains("DeriveGeneric"));
+    }
+
+    #[test]
+    fn multiple_borsh_params_in_single_function() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "combine".to_owned(),
+                c_name: "engine_combine".to_owned(),
+                kind: FfiFunctionKind::MutMethod,
+                safety: FfiSafety::Safe,
+                params: vec![
+                    FfiParam { name: "left".to_owned(), ty: FfiType::ValueType("Half".to_owned()) },
+                    FfiParam { name: "right".to_owned(), ty: FfiType::ValueType("Half".to_owned()) },
+                ],
+                return_type: None,
+                docs: vec![],
+                borsh_return: false,
+                borsh_params: vec!["left".to_owned(), "right".to_owned()],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("withBorshArg left"), "serialise left: {output}");
+        assert!(output.contains("withBorshArg right"), "serialise right: {output}");
+    }
+
+    #[test]
+    fn borsh_param_and_borsh_return_combined() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "transform".to_owned(),
+                c_name: "engine_transform".to_owned(),
+                kind: FfiFunctionKind::MutMethod,
+                safety: FfiSafety::Safe,
+                params: vec![
+                    FfiParam { name: "input".to_owned(), ty: FfiType::ValueType("V".to_owned()) },
+                ],
+                return_type: Some(FfiType::ValueType("V".to_owned())),
+                docs: vec![],
+                borsh_return: true,
+                borsh_params: vec!["input".to_owned()],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("fromBorshBuffer"), "uses fromBorshBuffer: {output}");
+        assert!(output.contains("withBorshArg input"), "serialises input: {output}");
+        assert!(output.contains("IO V"), "return type is V: {output}");
+    }
+
+    #[test]
+    fn constructor_with_borsh_return() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "create".to_owned(),
+                c_name: "engine_create".to_owned(),
+                kind: FfiFunctionKind::Constructor,
+                safety: FfiSafety::Safe,
+                params: vec![],
+                return_type: Some(FfiType::ValueType("State".to_owned())),
+                docs: vec![],
+                borsh_return: true,
+                borsh_params: vec![],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("create :: IO State"), "sig: {output}");
+        assert!(output.contains("fromBorshBuffer"), "uses fromBorshBuffer: {output}");
+        assert!(!output.contains("newForeignPtr"), "no ForeignPtr for borsh constructor: {output}");
+    }
+
+    #[test]
+    fn ref_method_void_return() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "ping".to_owned(),
+                c_name: "engine_ping".to_owned(),
+                kind: FfiFunctionKind::RefMethod,
+                safety: FfiSafety::Safe,
+                params: vec![],
+                return_type: None,
+                docs: vec![],
+                borsh_return: false,
+                borsh_params: vec![],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("ping :: Engine -> IO ()"), "sig: {output}");
+    }
+
+    #[test]
+    fn enum_with_mixed_params_and_primitive() {
+        let parsed = ParsedFile {
+            enums: vec![FfiEnum {
+                name: "Mode".to_owned(),
+                variants: vec!["Fast".to_owned(), "Slow".to_owned()],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![],
+            }],
+            modules: vec![FfiModule {
+                name: "eng".to_owned(),
+                struct_name: "Eng".to_owned(),
+                functions: vec![
+                    FfiFunction {
+                        rust_name: "configure".to_owned(),
+                        c_name: "eng_configure".to_owned(),
+                        kind: FfiFunctionKind::MutMethod,
+                        safety: FfiSafety::Safe,
+                        params: vec![
+                            FfiParam { name: "mode".to_owned(), ty: FfiType::Enum("Mode".to_owned()) },
+                            FfiParam { name: "count".to_owned(), ty: FfiType::Int(32) },
+                        ],
+                        return_type: None,
+                        docs: vec![],
+                        borsh_return: false,
+                        borsh_params: vec![],
+                    },
+                    FfiFunction {
+                        rust_name: "free".to_owned(),
+                        c_name: "eng_free".to_owned(),
+                        kind: FfiFunctionKind::Destructor,
+                        safety: FfiSafety::Safe,
+                        params: vec![],
+                        return_type: None,
+                        docs: vec![],
+                        borsh_return: false,
+                        borsh_params: vec![],
+                    },
+                ],
+                docs: vec![],
+            }],
+            value_types: vec![],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("configure :: Eng -> Mode -> Int32 -> IO ()"), "sig: {output}");
+        assert!(output.contains("(let (Mode mode') = mode in mode')"), "enum unwrap: {output}");
+    }
+
+    #[test]
+    fn multi_line_haddock() {
+        let parsed = ParsedFile {
+            enums: vec![FfiEnum {
+                name: "X".to_owned(),
+                variants: vec!["A".to_owned()],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![" First line.".to_owned(), " Second line.".to_owned(), " Third line.".to_owned()],
+            }],
+            modules: vec![],
+            value_types: vec![],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("-- | First line.\n-- Second line.\n-- Third line."), "multi-line haddock: {output}");
+    }
+
+    #[test]
+    fn empty_docs_produce_no_haddock() {
+        let parsed = ParsedFile {
+            enums: vec![FfiEnum {
+                name: "X".to_owned(),
+                variants: vec!["A".to_owned()],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![],
+            }],
+            modules: vec![],
+            value_types: vec![],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(!output.contains("-- |"), "no haddock when no docs: {output}");
+    }
+
+    #[test]
+    fn usize_and_isize_map_to_word64_int64() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "sizes".to_owned(),
+                c_name: "engine_sizes".to_owned(),
+                kind: FfiFunctionKind::MutMethod,
+                safety: FfiSafety::Safe,
+                params: vec![
+                    FfiParam { name: "a".to_owned(), ty: FfiType::Usize },
+                    FfiParam { name: "b".to_owned(), ty: FfiType::Isize },
+                ],
+                return_type: Some(FfiType::Usize),
+                docs: vec![],
+                borsh_return: false,
+                borsh_params: vec![],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("Word64 -> Int64 -> IO Word64"), "usize/isize mapping: {output}");
+    }
+
+    #[test]
+    fn bool_maps_to_cbool() {
+        let parsed = make_simple_module(vec![
+            FfiFunction {
+                rust_name: "check".to_owned(),
+                c_name: "engine_check".to_owned(),
+                kind: FfiFunctionKind::RefMethod,
+                safety: FfiSafety::Safe,
+                params: vec![
+                    FfiParam { name: "flag".to_owned(), ty: FfiType::Bool },
+                ],
+                return_type: Some(FfiType::Bool),
+                docs: vec![],
+                borsh_return: false,
+                borsh_params: vec![],
+            },
+            destructor(),
+        ]);
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("CBool -> IO CBool"), "bool mapping: {output}");
+    }
+
+    #[test]
+    fn value_type_single_field() {
+        let parsed = ParsedFile {
+            enums: vec![],
+            modules: vec![],
+            value_types: vec![FfiValueType {
+                name: "Wrapper".to_owned(),
+                fields: vec![
+                    FfiField { name: "inner".to_owned(), ty: FfiType::Int(64) },
+                ],
+                has_eq: false,
+                has_show: false,
+                has_ord: false,
+                docs: vec![],
+            }],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("data Wrapper = Wrapper"), "data decl: {output}");
+        assert!(output.contains("wrapperInner :: Int64"), "prefixed field: {output}");
+    }
+
+    #[test]
+    fn multiple_enums_and_value_types_together() {
+        let parsed = ParsedFile {
+            enums: vec![
+                FfiEnum {
+                    name: "Color".to_owned(),
+                    variants: vec!["R".to_owned(), "G".to_owned(), "B".to_owned()],
+                    has_eq: true, has_show: false, has_ord: false,
+                    docs: vec![],
+                },
+                FfiEnum {
+                    name: "Shape".to_owned(),
+                    variants: vec!["Circle".to_owned(), "Square".to_owned()],
+                    has_eq: false, has_show: true, has_ord: false,
+                    docs: vec![],
+                },
+            ],
+            modules: vec![],
+            value_types: vec![
+                FfiValueType {
+                    name: "Pixel".to_owned(),
+                    fields: vec![
+                        FfiField { name: "x".to_owned(), ty: FfiType::Int(32) },
+                        FfiField { name: "y".to_owned(), ty: FfiType::Int(32) },
+                    ],
+                    has_eq: false, has_show: false, has_ord: false,
+                    docs: vec![],
+                },
+            ],
+        };
+        let output = generate(&parsed, "Bindings");
+        assert!(output.contains("newtype Color = Color Word8"), "color: {output}");
+        assert!(output.contains("newtype Shape = Shape Word8"), "shape: {output}");
+        assert!(output.contains("data Pixel = Pixel"), "pixel: {output}");
+        assert!(output.contains("deriving (Eq, Storable)"), "color derives: {output}");
+        assert!(output.contains("deriving (Show, Storable)"), "shape derives: {output}");
+    }
+
+    #[test]
+    fn output_section_ordering() {
+        let parsed = ParsedFile {
+            enums: vec![FfiEnum {
+                name: "E".to_owned(),
+                variants: vec!["A".to_owned()],
+                has_eq: false, has_show: false, has_ord: false,
+                docs: vec![],
+            }],
+            modules: vec![FfiModule {
+                name: "m".to_owned(),
+                struct_name: "M".to_owned(),
+                functions: vec![
+                    FfiFunction {
+                        rust_name: "new".to_owned(),
+                        c_name: "m_new".to_owned(),
+                        kind: FfiFunctionKind::Constructor,
+                        safety: FfiSafety::Safe,
+                        params: vec![],
+                        return_type: None,
+                        docs: vec![],
+                        borsh_return: false,
+                        borsh_params: vec![],
+                    },
+                    FfiFunction {
+                        rust_name: "free".to_owned(),
+                        c_name: "m_free".to_owned(),
+                        kind: FfiFunctionKind::Destructor,
+                        safety: FfiSafety::Safe,
+                        params: vec![],
+                        return_type: None,
+                        docs: vec![],
+                        borsh_return: false,
+                        borsh_params: vec![],
+                    },
+                ],
+                docs: vec![],
+            }],
+            value_types: vec![FfiValueType {
+                name: "V".to_owned(),
+                fields: vec![FfiField { name: "x".to_owned(), ty: FfiType::Int(32) }],
+                has_eq: false, has_show: false, has_ord: false,
+                docs: vec![],
+            }],
+        };
+        let output = generate(&parsed, "Bindings");
+        let pragma_pos = output.find("{-# LANGUAGE").unwrap();
+        let module_pos = output.find("module Bindings").unwrap();
+        let import_pos = output.find("import Foreign").unwrap();
+        let enum_pos = output.find("newtype E").unwrap();
+        let vt_pos = output.find("data V = V").unwrap();
+        let raw_pos = output.find("data MRaw").unwrap();
+        assert!(pragma_pos < module_pos, "pragmas before module");
+        assert!(module_pos < import_pos, "module before imports");
+        assert!(import_pos < enum_pos, "imports before enums");
+        assert!(enum_pos < vt_pos, "enums before value types");
+        assert!(vt_pos < raw_pos, "value types before modules");
+    }
 }
