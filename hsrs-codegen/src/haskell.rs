@@ -35,13 +35,17 @@ pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
         .modules
         .iter()
         .any(|m| m.functions.iter().any(|f| f.borsh_return || !f.borsh_params.is_empty()));
+    let has_borsh_enums =
+        !parsed.enums.is_empty() && (has_borsh_functions || has_value_types);
 
-    if has_value_types {
-        out.push_str("{-# LANGUAGE DeriveAnyClass #-}\n");
-        out.push_str("{-# LANGUAGE DeriveGeneric #-}\n");
+    if has_value_types || has_borsh_enums {
         out.push_str("{-# LANGUAGE DerivingStrategies #-}\n");
         out.push_str("{-# LANGUAGE DerivingVia #-}\n");
         out.push_str("{-# LANGUAGE UndecidableInstances #-}\n");
+    }
+    if has_value_types {
+        out.push_str("{-# LANGUAGE DeriveAnyClass #-}\n");
+        out.push_str("{-# LANGUAGE DeriveGeneric #-}\n");
     }
 
     out.push_str(&format!("\nmodule {} where\n\n", module_name));
@@ -50,9 +54,11 @@ pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
     out.push_str("import Data.Int\n");
     out.push_str("import Data.Word\n");
 
-    if has_value_types || has_borsh_functions {
+    if has_value_types {
         out.push_str("import GHC.Generics (Generic)\n");
         out.push_str("import qualified Generics.SOP\n");
+    }
+    if has_value_types || has_borsh_functions {
         out.push_str("import Hsrs.Runtime\n");
     }
 

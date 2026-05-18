@@ -8,7 +8,7 @@ A Haskell REPL backed by a Rust computation engine, demonstrating
 | hsrs feature | Rust | Haskell |
 |---|---|---|
 | Enumeration | `Register` (`Reg0`, `Reg1`) | `Word8` newtype + pattern synonyms |
-| Value type | `VmError { code: u32 }` | `data VmError` with Borsh deriving |
+| Enumeration (error) | `VmError { DivisionByZero }` | `Word8` newtype + pattern synonyms |
 | Opaque data type | `QuectoVm` (2-register VM) | `ForeignPtr` with automatic cleanup |
 | Result return | `safe_div → Result<i64, VmError>` | `safeDiv → IO (Either VmError Int64)` |
 | Option return | `nonzero → Option<i64>` | `nonzero → IO (Maybe Int64)` |

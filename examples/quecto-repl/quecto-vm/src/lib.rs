@@ -18,10 +18,10 @@ mod quecto_vm {
 
     /// An error produced by the VM.
     #[derive(Debug, PartialEq, Eq)]
-    #[hsrs::value_type]
-    pub struct VmError {
-        /// Numeric error code (1 = division by zero).
-        pub code: u32,
+    #[hsrs::enumeration]
+    pub enum VmError {
+        /// Division by zero.
+        DivisionByZero,
     }
 
     #[hsrs::data_type]
@@ -73,7 +73,7 @@ mod quecto_vm {
         pub fn safe_div(&mut self, a: Register, b: Register) -> Result<i64, VmError> {
             let divisor = self.registers[b as usize];
             if divisor == 0 {
-                Err(VmError { code: 1 })
+                Err(VmError::DivisionByZero)
             } else {
                 let result = self.registers[a as usize] / divisor;
                 self.registers[a as usize] = result;
