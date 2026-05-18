@@ -13,6 +13,7 @@ impl BorshBuffer {
     ///
     /// # Panics
     /// Panics if borsh serialization fails.
+    #[allow(clippy::expect_used)]
     pub fn from_borsh<T: borsh::BorshSerialize>(val: &T) -> Self {
         Self::try_from_borsh(val).expect("hsrs: borsh serialization failed")
     }

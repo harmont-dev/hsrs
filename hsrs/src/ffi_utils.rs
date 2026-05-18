@@ -5,7 +5,6 @@
 ///
 /// # Errors
 /// Returns an error if borsh deserialization fails.
-#[must_use]
 #[allow(unsafe_code, clippy::cast_possible_truncation)]
 pub unsafe fn borsh_deserialize<T: borsh::BorshDeserialize>(
     ptr: *const u8,
