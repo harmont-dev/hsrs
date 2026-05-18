@@ -57,20 +57,30 @@ pub fn enumeration(
 /// Groups a data type with its methods and generates FFI wrappers.
 ///
 /// The module must contain exactly one [`data_type`] struct and an `impl`
-/// block with [`function`]-annotated methods. Generates `#[ffi_export]`
-/// wrappers and a destructor.
+/// block with [`function`]-annotated methods. Enumerations and value types
+/// can be defined inside the module and are auto-discovered — no manual
+/// listing needed. Generates `#[ffi_export]` wrappers and a destructor.
+///
+/// Public enumerations and value types defined inside the module are
+/// automatically re-exported at the parent scope.
 ///
 /// # Attributes
 ///
-/// - `value_types(A, B)` -- types that cross the boundary via Borsh serialization rather than C
-///   FFI.
 /// - `safety = unsafe` -- forwarded to the code generator for Haskell-side safety annotations.
+/// - `value_types(A, B)` -- (optional) declare external types that cross the boundary via Borsh.
+///   Only needed for value types defined *outside* the module.
 ///
 /// # Example
 ///
 /// ```rust,ignore
-/// #[hsrs::module(value_types(Point))]
+/// #[hsrs::module]
 /// mod canvas {
+///     #[hsrs::enumeration]
+///     pub enum Tool { Brush, Eraser }
+///
+///     #[hsrs::value_type]
+///     pub struct Point { pub x: i32, pub y: i32 }
+///
 ///     #[hsrs::data_type]
 ///     pub struct Canvas { points: Vec<Point> }
 ///
@@ -84,17 +94,19 @@ pub fn enumeration(
 ///         }
 ///
 ///         #[hsrs::function]
-///         pub fn count(&self) -> u64 {
-///             self.points.len() as u64
-///         }
+///         pub fn active_tool(&self) -> Tool { Tool::Brush }
 ///     }
 /// }
+///
+/// // Auto re-exported — use without module prefix:
+/// let _ = Tool::Brush;
+/// let _ = Point { x: 0, y: 0 };
 /// ```
 ///
 /// Generates wrappers named `canvas_new`, `canvas_add_point`,
-/// `canvas_count`, and a `canvas_free` destructor. Complex types like
-/// `Point` are serialized with Borsh; primitives pass directly through
-/// C FFI.
+/// `canvas_active_tool`, and a `canvas_free` destructor. Value types
+/// like `Point` are serialized with Borsh; primitives and enumerations
+/// pass directly through C FFI.
 #[proc_macro_attribute]
 pub fn module(
     attr: proc_macro::TokenStream,
