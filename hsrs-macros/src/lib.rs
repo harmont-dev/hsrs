@@ -38,8 +38,9 @@ mod value_type;
 /// Expands to:
 ///
 /// ```rust,ignore
+/// #[derive_ReprC]
 /// #[repr(u8)]
-/// #[derive(Copy, Clone, BorshSerialize, BorshDeserialize)]
+/// #[derive(Clone, Copy, BorshSerialize, BorshDeserialize)]
 /// pub enum Color { Red, Green, Blue }
 /// ```
 ///
@@ -179,8 +180,12 @@ pub fn data_type(
 /// Methods can take `&self`, `&mut self`, or no receiver (for
 /// constructors that return `Self`).
 ///
-/// Use `#[hsrs::function(safe)]` to indicate the function returns
-/// `Result` or `Option` for Haskell-side error handling.
+/// Accepts an optional FFI safety level: `#[hsrs::function(unsafe)]`
+/// or `#[hsrs::function(interruptible)]`. The default is `safe`.
+/// This controls the Haskell `foreign import` calling convention.
+///
+/// `Result` and `Option` return types are detected automatically
+/// and serialized via Borsh -- no annotation needed.
 ///
 /// # Example
 ///
@@ -195,7 +200,7 @@ pub fn data_type(
 ///     #[hsrs::function]
 ///     pub fn count(&self) -> u64 { self.n }
 ///
-///     #[hsrs::function(safe)]
+///     #[hsrs::function]
 ///     pub fn checked_div(&self, d: u64) -> Result<u64, String> {
 ///         if d == 0 { Err("division by zero".into()) }
 ///         else { Ok(self.n / d) }
