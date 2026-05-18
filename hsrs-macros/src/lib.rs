@@ -23,6 +23,28 @@ mod enumeration;
 mod module;
 mod value_type;
 
+/// Marks a unit-variant enum for C-compatible FFI as `repr(u8)`.
+///
+/// Derives `Copy`, `Clone`, `BorshSerialize`, and `BorshDeserialize`.
+/// Only unit variants (no fields) are allowed.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// #[hsrs::enumeration]
+/// pub enum Color { Red, Green, Blue }
+/// ```
+///
+/// Expands to:
+///
+/// ```rust,ignore
+/// #[repr(u8)]
+/// #[derive(Copy, Clone, BorshSerialize, BorshDeserialize)]
+/// pub enum Color { Red, Green, Blue }
+/// ```
+///
+/// In the generated Haskell, becomes a `Word8` newtype with pattern
+/// synonyms for each variant.
 #[proc_macro_attribute]
 pub fn enumeration(
     _attr: proc_macro::TokenStream,
@@ -31,6 +53,47 @@ pub fn enumeration(
     enumeration::expand(item.into()).unwrap_or_else(|err| err.to_compile_error()).into()
 }
 
+/// Groups a data type with its methods and generates FFI wrappers.
+///
+/// The module must contain exactly one [`data_type`] struct and an `impl`
+/// block with [`function`]-annotated methods. Generates `#[ffi_export]`
+/// wrappers and a destructor.
+///
+/// # Attributes
+///
+/// - `value_types(A, B)` -- types that cross the boundary via Borsh serialization rather than C
+///   FFI.
+/// - `safety = unsafe` -- forwarded to the code generator for Haskell-side safety annotations.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// #[hsrs::module(value_types(Point))]
+/// mod canvas {
+///     #[hsrs::data_type]
+///     pub struct Canvas { points: Vec<Point> }
+///
+///     impl Canvas {
+///         #[hsrs::function]
+///         pub fn new() -> Self { Self { points: vec![] } }
+///
+///         #[hsrs::function]
+///         pub fn add_point(&mut self, p: Point) {
+///             self.points.push(p);
+///         }
+///
+///         #[hsrs::function]
+///         pub fn count(&self) -> u64 {
+///             self.points.len() as u64
+///         }
+///     }
+/// }
+/// ```
+///
+/// Generates wrappers named `canvas_new`, `canvas_add_point`,
+/// `canvas_count`, and a `canvas_free` destructor. Complex types like
+/// `Point` are serialized with Borsh; primitives pass directly through
+/// C FFI.
 #[proc_macro_attribute]
 pub fn module(
     attr: proc_macro::TokenStream,
@@ -39,6 +102,33 @@ pub fn module(
     module::expand(attr.into(), item.into()).unwrap_or_else(|err| err.to_compile_error()).into()
 }
 
+/// Marks a struct for by-value FFI transfer via Borsh serialization.
+///
+/// Derives `Copy`, `Clone`, `BorshSerialize`, and `BorshDeserialize`.
+/// All fields must be Borsh-serializable.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// #[hsrs::value_type]
+/// pub struct Point {
+///     pub x: i32,
+///     pub y: i32,
+/// }
+/// ```
+///
+/// Expands to:
+///
+/// ```rust,ignore
+/// #[derive(Copy, Clone, BorshSerialize, BorshDeserialize)]
+/// pub struct Point {
+///     pub x: i32,
+///     pub y: i32,
+/// }
+/// ```
+///
+/// In the generated Haskell, becomes a `data` record with Borsh
+/// deriving for automatic serialization.
 #[proc_macro_attribute]
 pub fn value_type(
     _attr: proc_macro::TokenStream,
@@ -47,6 +137,25 @@ pub fn value_type(
     value_type::expand(item.into()).unwrap_or_else(|err| err.to_compile_error()).into()
 }
 
+/// Marks the opaque struct inside a [`module`].
+///
+/// Only valid inside an `#[hsrs::module]` block. The struct gets
+/// `repr(opaque)` and crosses FFI as a pointer. In the generated
+/// Haskell, becomes a `ForeignPtr` newtype with automatic cleanup
+/// via the generated destructor.
+///
+/// Each module must contain exactly one `data_type` struct.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// #[hsrs::module]
+/// mod counter {
+///     #[hsrs::data_type]
+///     pub struct Counter { n: u64 }
+///     // ...
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn data_type(
     _attr: proc_macro::TokenStream,
@@ -60,6 +169,39 @@ pub fn data_type(
     .into()
 }
 
+/// Marks a method for FFI export inside a [`module`].
+///
+/// Only valid on methods in an `impl` block inside an
+/// `#[hsrs::module]`. Generates an `#[ffi_export]` wrapper that
+/// handles Borsh serialization for complex parameter and return
+/// types.
+///
+/// Methods can take `&self`, `&mut self`, or no receiver (for
+/// constructors that return `Self`).
+///
+/// Use `#[hsrs::function(safe)]` to indicate the function returns
+/// `Result` or `Option` for Haskell-side error handling.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// impl Counter {
+///     #[hsrs::function]
+///     pub fn new() -> Self { Self { n: 0 } }
+///
+///     #[hsrs::function]
+///     pub fn increment(&mut self) { self.n += 1; }
+///
+///     #[hsrs::function]
+///     pub fn count(&self) -> u64 { self.n }
+///
+///     #[hsrs::function(safe)]
+///     pub fn checked_div(&self, d: u64) -> Result<u64, String> {
+///         if d == 0 { Err("division by zero".into()) }
+///         else { Ok(self.n / d) }
+///     }
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn function(
     _attr: proc_macro::TokenStream,
