@@ -10,8 +10,19 @@ pub struct BorshBuffer {
 
 impl BorshBuffer {
     /// Serialize a value into a new buffer.
+    ///
+    /// # Panics
+    /// Panics if borsh serialization fails.
     pub fn from_borsh<T: borsh::BorshSerialize>(val: &T) -> Self {
-        borsh::to_vec(val).map_or_else(|_| Self { bytes: Vec::new() }, |bytes| Self { bytes })
+        Self::try_from_borsh(val).expect("hsrs: borsh serialization failed")
+    }
+
+    /// Try to serialize a value into a new buffer.
+    ///
+    /// # Errors
+    /// Returns an error if borsh serialization fails.
+    pub fn try_from_borsh<T: borsh::BorshSerialize>(val: &T) -> Result<Self, borsh::io::Error> {
+        borsh::to_vec(val).map(|bytes| Self { bytes })
     }
 }
 
@@ -59,6 +70,13 @@ mod tests {
     fn from_borsh_serializes_value() {
         let buf = BorshBuffer::from_borsh(&42u32);
         assert!(!buf.bytes.is_empty());
+    }
+
+    #[test]
+    fn try_from_borsh_returns_ok() {
+        let result = BorshBuffer::try_from_borsh(&42u32);
+        assert!(result.is_ok());
+        assert!(!result.unwrap().bytes.is_empty());
     }
 
     #[test]
