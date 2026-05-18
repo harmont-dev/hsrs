@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["hsrs", "hsrs-macros", "hsrs-codegen", "hsrs-examples"]
+members = ["hsrs", "hsrs-macros", "hsrs-codegen"]
 
 [workspace.dependencies]
 borsh = { version = "1", features = ["derive"] }
