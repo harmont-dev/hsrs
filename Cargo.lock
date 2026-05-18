@@ -319,6 +319,7 @@ dependencies = [
  "borsh",
  "hsrs-macros",
  "safer-ffi",
+ "trybuild",
 ]
 
 [[package]]
@@ -332,15 +333,6 @@ dependencies = [
  "quote",
  "syn 2.0.117",
  "tempfile",
-]
-
-[[package]]
-name = "hsrs-examples"
-version = "0.1.0"
-dependencies = [
- "hsrs",
- "safer-ffi",
- "trybuild",
 ]
 
 [[package]]
