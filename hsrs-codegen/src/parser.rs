@@ -459,7 +459,7 @@ fn resolve_type(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::FfiSafety;
+    use crate::ir::{FfiSafety, FfiFunctionKind};
 
     fn parse_source(src: &str) -> ParsedFile {
         parse_str(src).unwrap()
@@ -1735,5 +1735,205 @@ mod tests {
         "#;
         let parsed = parse_str(src).unwrap();
         assert!(matches!(&parsed.value_types[0].fields[0].ty, FfiType::Enum(n) if n == "Color"));
+    }
+
+    #[test]
+    fn result_with_nested_value_types() {
+        let src = r#"
+            #[hsrs::value_type]
+            pub struct Ok { pub val: i64 }
+
+            #[hsrs::value_type]
+            pub struct Err { pub code: u32 }
+
+            #[hsrs::module(value_types(Ok, Err))]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn op(&self) -> Result<Ok, Err> { std::result::Result::Ok(Ok { val: 0 }) }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let ret = parsed.modules[0].functions[1].return_type.as_ref().unwrap();
+        assert!(matches!(ret, FfiType::Result(ok, err)
+            if matches!(**ok, FfiType::ValueType(ref n) if n == "Ok")
+            && matches!(**err, FfiType::ValueType(ref n) if n == "Err")
+        ));
+        assert!(parsed.modules[0].functions[1].borsh_return);
+    }
+
+    #[test]
+    fn option_of_value_type() {
+        let src = r#"
+            #[hsrs::value_type]
+            pub struct Item { pub id: u64 }
+
+            #[hsrs::module(value_types(Item))]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn find(&self) -> Option<Item> { None }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let ret = parsed.modules[0].functions[1].return_type.as_ref().unwrap();
+        assert!(matches!(ret, FfiType::Option(inner) if matches!(**inner, FfiType::ValueType(ref n) if n == "Item")));
+    }
+
+    #[test]
+    fn enum_with_only_eq_derive() {
+        let src = r#"
+            #[derive(PartialEq)]
+            #[hsrs::enumeration]
+            pub enum X { A, B }
+        "#;
+        let parsed = parse_source(src);
+        let e = &parsed.enums[0];
+        assert!(e.has_eq);
+        assert!(!e.has_show);
+        assert!(!e.has_ord);
+    }
+
+    #[test]
+    fn enum_with_only_debug_derive() {
+        let src = r#"
+            #[derive(Debug)]
+            #[hsrs::enumeration]
+            pub enum X { A }
+        "#;
+        let parsed = parse_source(src);
+        assert!(parsed.enums[0].has_show);
+        assert!(!parsed.enums[0].has_eq);
+    }
+
+    #[test]
+    fn value_type_all_derives() {
+        let src = r#"
+            #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+            #[hsrs::value_type]
+            pub struct Full { pub x: i32 }
+        "#;
+        let parsed = parse_source(src);
+        let vt = &parsed.value_types[0];
+        assert!(vt.has_eq);
+        assert!(vt.has_show);
+        assert!(vt.has_ord);
+    }
+
+    #[test]
+    fn value_type_no_derives() {
+        let src = r#"
+            #[hsrs::value_type]
+            pub struct Bare { pub x: i32 }
+        "#;
+        let parsed = parse_source(src);
+        let vt = &parsed.value_types[0];
+        assert!(!vt.has_eq);
+        assert!(!vt.has_show);
+        assert!(!vt.has_ord);
+    }
+
+    #[test]
+    fn constructor_with_params() {
+        let src = r#"
+            #[hsrs::module]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32, y: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn create(x: i32, y: i32) -> Self { Self { x, y } }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[0];
+        assert!(matches!(f.kind, FfiFunctionKind::Constructor));
+        assert_eq!(f.params.len(), 2);
+        assert_eq!(f.params[0].name, "x");
+        assert_eq!(f.params[1].name, "y");
+    }
+
+    #[test]
+    fn multiple_borsh_params_detected() {
+        let src = r#"
+            #[hsrs::value_type]
+            pub struct A { pub x: i32 }
+            #[hsrs::value_type]
+            pub struct B { pub y: i32 }
+
+            #[hsrs::module(value_types(A, B))]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn combine(&mut self, a: A, b: B) {}
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[1];
+        assert_eq!(f.borsh_params.len(), 2);
+        assert!(f.borsh_params.contains(&"a".to_owned()));
+        assert!(f.borsh_params.contains(&"b".to_owned()));
+    }
+
+    #[test]
+    fn mixed_borsh_and_primitive_params() {
+        let src = r#"
+            #[hsrs::value_type]
+            pub struct V { pub x: i32 }
+
+            #[hsrs::module(value_types(V))]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                    #[hsrs::function]
+                    pub fn mixed(&mut self, count: u32, data: V, flag: bool) {}
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[1];
+        assert_eq!(f.borsh_params, vec!["data"]);
+        assert_eq!(f.params.len(), 3);
+        assert!(matches!(&f.params[0].ty, FfiType::Uint(32)));
+        assert!(matches!(&f.params[1].ty, FfiType::ValueType(n) if n == "V"));
+        assert!(matches!(&f.params[2].ty, FfiType::Bool));
+    }
+
+    #[test]
+    fn self_return_type_resolves_to_unit() {
+        let src = r#"
+            #[hsrs::module]
+            mod m {
+                #[hsrs::data_type]
+                pub struct T { x: i32 }
+                impl T {
+                    #[hsrs::function]
+                    pub fn new() -> Self { Self { x: 0 } }
+                }
+            }
+        "#;
+        let parsed = parse_source(src);
+        let f = &parsed.modules[0].functions[0];
+        assert!(f.return_type.is_none(), "Self return resolves to None (constructor)");
+        assert!(matches!(f.kind, FfiFunctionKind::Constructor));
     }
 }
