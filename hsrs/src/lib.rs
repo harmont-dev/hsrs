@@ -8,6 +8,7 @@
 //! # Example
 //!
 //! ```rust,ignore
+//! #[derive(Debug, PartialEq)]
 //! #[hsrs::value_type]
 //! pub struct Point {
 //!     pub x: i32,
