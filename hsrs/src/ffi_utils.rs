@@ -46,9 +46,7 @@ mod tests {
     #[test]
     fn borsh_deserialize_err_on_bad_data() {
         let bad: [u8; 1] = [0xFF];
-        let result: Result<u32, _> = unsafe {
-            borsh_deserialize(bad.as_ptr(), bad.len() as u64)
-        };
+        let result: Result<u32, _> = unsafe { borsh_deserialize(bad.as_ptr(), bad.len() as u64) };
         assert!(result.is_err());
     }
 }

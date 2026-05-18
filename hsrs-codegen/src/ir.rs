@@ -1,9 +1,13 @@
+/// Parsed result from one or more Rust source files.
+#[derive(Debug, Clone)]
 pub struct ParsedFile {
     pub enums: Vec<FfiEnum>,
     pub modules: Vec<FfiModule>,
     pub value_types: Vec<FfiValueType>,
 }
 
+/// A C-compatible enum annotated with `#[hsrs::enumeration]`.
+#[derive(Debug, Clone)]
 pub struct FfiEnum {
     pub name: String,
     pub variants: Vec<String>,
@@ -13,6 +17,8 @@ pub struct FfiEnum {
     pub docs: Vec<String>,
 }
 
+/// An hsrs module containing a data type and its methods.
+#[derive(Debug, Clone)]
 pub struct FfiModule {
     pub name: String,
     pub struct_name: String,
@@ -20,6 +26,8 @@ pub struct FfiModule {
     pub docs: Vec<String>,
 }
 
+/// A Borsh-serialized struct annotated with `#[hsrs::value_type]`.
+#[derive(Debug, Clone)]
 pub struct FfiValueType {
     pub name: String,
     pub fields: Vec<FfiField>,
@@ -29,11 +37,14 @@ pub struct FfiValueType {
     pub docs: Vec<String>,
 }
 
+/// A named field in a value type.
+#[derive(Debug, Clone)]
 pub struct FfiField {
     pub name: String,
     pub ty: FfiType,
 }
 
+/// An FFI-exported function or method.
 pub struct FfiFunction {
     pub rust_name: String,
     pub c_name: String,
@@ -46,6 +57,7 @@ pub struct FfiFunction {
     pub borsh_params: Vec<String>,
 }
 
+/// Whether a function is a constructor, method, or destructor.
 pub enum FfiFunctionKind {
     Constructor,
     MutMethod,
@@ -53,6 +65,7 @@ pub enum FfiFunctionKind {
     Destructor,
 }
 
+/// FFI safety level for Haskell foreign imports.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FfiSafety {
     Safe,
@@ -60,11 +73,13 @@ pub enum FfiSafety {
     Interruptible,
 }
 
+/// A parameter to an FFI function.
 pub struct FfiParam {
     pub name: String,
     pub ty: FfiType,
 }
 
+/// Rust types that can cross the FFI boundary.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FfiType {
     Int(u8),

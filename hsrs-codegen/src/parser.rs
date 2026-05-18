@@ -15,12 +15,14 @@ use crate::ir::{
     ParsedFile,
 };
 
+/// Parse a single Rust source file from disk.
 pub fn parse_file(path: &Path) -> Result<ParsedFile, String> {
     let source = std::fs::read_to_string(path)
         .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
     parse_str(&source)
 }
 
+/// Parse multiple source strings and merge their declarations.
 pub fn parse_sources(sources: &[&str]) -> Result<ParsedFile, String> {
     let files: Vec<syn::File> = sources
         .iter()
@@ -58,6 +60,7 @@ pub fn parse_sources(sources: &[&str]) -> Result<ParsedFile, String> {
     Ok(ParsedFile { enums: all_enums, modules: all_modules, value_types: all_value_types })
 }
 
+/// Parse multiple Rust source files from disk.
 pub fn parse_files(paths: &[&Path]) -> Result<ParsedFile, String> {
     let sources: Vec<String> = paths
         .iter()
@@ -69,6 +72,7 @@ pub fn parse_files(paths: &[&Path]) -> Result<ParsedFile, String> {
     parse_sources(&refs)
 }
 
+/// Parse a single source string.
 pub fn parse_str(source: &str) -> Result<ParsedFile, String> {
     parse_sources(&[source])
 }

@@ -11,6 +11,7 @@ use crate::ir::{
     ParsedFile,
 };
 
+/// Generate a Haskell module from parsed FFI declarations.
 pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
     let mut out = String::new();
 

@@ -1,3 +1,8 @@
+//! Haskell code generator for hsrs FFI bindings.
+//!
+//! Parses Rust source files for hsrs annotations and generates
+//! Haskell modules with foreign imports and type-safe wrappers.
+
 #![allow(
     clippy::all,
     clippy::pedantic,
