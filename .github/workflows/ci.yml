@@ -27,3 +27,5 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test
         run: cargo test --workspace
+      - name: Build example
+        run: cargo test --manifest-path examples/quecto-repl/quecto-vm/Cargo.toml
