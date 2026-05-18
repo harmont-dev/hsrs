@@ -1,0 +1,3 @@
+[default]
+workspace = true
+exclude = ["hsrs-macros", "hsrs-examples"]
