@@ -67,11 +67,22 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
     let content = input.content.as_mut().expect("checked above");
     let items = &mut content.1;
 
+    let mut reexports: Vec<(syn::Visibility, Ident)> = Vec::new();
+
     for it in items.iter() {
-        if let Item::Struct(s) = it {
-            if has_hsrs_attr(&s.attrs, "value_type") {
+        match it {
+            Item::Struct(s) if has_hsrs_attr(&s.attrs, "value_type") => {
                 value_type_names.insert(s.ident.to_string());
+                if !matches!(s.vis, syn::Visibility::Inherited) {
+                    reexports.push((s.vis.clone(), s.ident.clone()));
+                }
             }
+            Item::Enum(e) if has_hsrs_attr(&e.attrs, "enumeration") => {
+                if !matches!(e.vis, syn::Visibility::Inherited) {
+                    reexports.push((e.vis.clone(), e.ident.clone()));
+                }
+            }
+            _ => {}
         }
     }
 
@@ -111,11 +122,15 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
     let vis = &input.vis;
     let mod_items = &content.1;
 
+    let reexport_vis: Vec<_> = reexports.iter().map(|(v, _)| v).collect();
+    let reexport_ids: Vec<_> = reexports.iter().map(|(_, i)| i).collect();
+
     Ok(quote! {
         #(#attrs)*
         #vis mod #mod_name {
             #(#mod_items)*
         }
+        #(#reexport_vis use #mod_name::#reexport_ids;)*
     })
 }
 

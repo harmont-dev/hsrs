@@ -288,6 +288,52 @@ mod combined_attrs {
     }
 }
 
+#[hsrs::module]
+mod inline_types {
+    #[hsrs::enumeration]
+    pub enum InlineEnum {
+        A,
+        B,
+    }
+
+    #[hsrs::value_type]
+    pub struct InlineValue {
+        pub field: i32,
+    }
+
+    #[hsrs::data_type]
+    pub struct InlineModule {
+        val: i32,
+    }
+
+    impl InlineModule {
+        #[hsrs::function]
+        pub fn new() -> Self {
+            Self { val: 0 }
+        }
+
+        #[hsrs::function]
+        pub fn get_value(&self) -> InlineValue {
+            InlineValue { field: 0 }
+        }
+
+        #[hsrs::function]
+        pub fn set_enum(&mut self, e: InlineEnum) {
+            let _ = e;
+        }
+
+        #[hsrs::function]
+        pub fn roundtrip(&mut self, v: InlineValue) -> InlineValue {
+            v
+        }
+    }
+}
+
+fn _use_inline_types() {
+    let _ = InlineEnum::A;
+    let _ = InlineValue { field: 42 };
+}
+
 #[test]
 fn edge_cases_compile() {
     // Compilation of this file IS the test.
