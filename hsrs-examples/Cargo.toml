@@ -11,5 +11,8 @@ crate-type = ["lib", "staticlib"]
 hsrs = { path = "../hsrs" }
 safer-ffi = { version = "0.2.0-rc1", features = ["alloc"] }
 
+[dev-dependencies]
+trybuild = "1"
+
 [lints]
 workspace = true
