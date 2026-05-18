@@ -138,3 +138,80 @@ fn multi_file_merges_types() {
     assert!(stdout.contains("newtype Dir"));
     assert!(stdout.contains("newtype Canvas"));
 }
+
+#[test]
+fn module_flag_missing_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("test.rs");
+    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
+
+    let output = hsrs_codegen()
+        .arg(src.to_str().unwrap())
+        .arg("--module")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--module requires a value"));
+}
+
+#[test]
+fn module_flag_empty_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("test.rs");
+    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
+
+    let output = hsrs_codegen()
+        .arg(src.to_str().unwrap())
+        .arg("--module")
+        .arg("")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--module value must not be empty"));
+}
+
+#[test]
+fn output_flag_missing_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("test.rs");
+    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
+
+    let output = hsrs_codegen()
+        .arg(src.to_str().unwrap())
+        .arg("-o")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("-o requires a value"));
+}
+
+#[test]
+fn unknown_flag_prints_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("test.rs");
+    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
+
+    let output = hsrs_codegen()
+        .arg("--bogus")
+        .arg(src.to_str().unwrap())
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown flag: --bogus"));
+}
+
+#[test]
+fn write_to_nonexistent_directory_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("test.rs");
+    std::fs::write(&src, "#[hsrs::enumeration]\npub enum E { A }\n").unwrap();
+
+    let output = hsrs_codegen()
+        .arg(src.to_str().unwrap())
+        .arg("-o")
+        .arg("/nonexistent/directory/output.hs")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Failed to write"));
+}
