@@ -579,3 +579,32 @@ fn haddock_on_all_item_types() {
     "#;
     insta::assert_snapshot!(source_to_haskell(src));
 }
+
+#[test]
+fn types_inside_module() {
+    let src = r#"
+        #[hsrs::module]
+        mod engine {
+            #[derive(Debug, PartialEq, Eq)]
+            #[hsrs::enumeration]
+            pub enum Mode { Fast, Slow }
+
+            #[hsrs::value_type]
+            pub struct Config { pub level: u32 }
+
+            #[hsrs::data_type]
+            pub struct Engine { x: i32 }
+            impl Engine {
+                #[hsrs::function]
+                pub fn new() -> Self { Self { x: 0 } }
+                #[hsrs::function]
+                pub fn set_mode(&mut self, m: Mode) {}
+                #[hsrs::function]
+                pub fn get_config(&self) -> Config { Config { level: 0 } }
+                #[hsrs::function]
+                pub fn try_it(&self) -> Result<i64, Config> { Ok(0) }
+            }
+        }
+    "#;
+    insta::assert_snapshot!(source_to_haskell(src));
+}

@@ -1,0 +1,65 @@
+---
+source: hsrs-codegen/tests/integration.rs
+expression: source_to_haskell(src)
+---
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE DeriveAnyClass #-}
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE UndecidableInstances #-}
+
+module Bindings where
+
+import Foreign
+import Foreign.C.Types
+import Data.Int
+import Data.Word
+import GHC.Generics (Generic)
+import qualified Generics.SOP
+import Hsrs.Runtime
+
+newtype Mode = Mode Word8
+  deriving newtype (Eq, Show, Storable)
+  deriving (BorshSize, ToBorsh, FromBorsh) via Word8
+
+pattern Fast :: Mode
+pattern Fast = Mode 0
+
+pattern Slow :: Mode
+pattern Slow = Mode 1
+
+data Config = Config
+  { configLevel :: Word32
+  } deriving stock (Generic)
+  deriving anyclass (Generics.SOP.Generic)
+  deriving (BorshSize, ToBorsh, FromBorsh) via AsStruct Config
+
+data EngineRaw
+
+newtype Engine = Engine (ForeignPtr EngineRaw)
+
+foreign import ccall safe "engine_new" c_engineNew :: IO (Ptr EngineRaw)
+foreign import ccall safe "engine_set_mode" c_engineSetMode :: Ptr EngineRaw -> Word8 -> IO ()
+foreign import ccall safe "engine_get_config" c_engineGetConfig :: Ptr EngineRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall safe "engine_try_it" c_engineTryIt :: Ptr EngineRaw -> IO (Ptr BorshBufferRaw)
+foreign import ccall "&engine_free" c_engineFree :: FinalizerPtr EngineRaw
+
+
+new :: IO Engine
+new = do
+  ptr <- c_engineNew
+  fp <- newForeignPtr c_engineFree ptr
+  pure (Engine fp)
+
+setMode :: Engine -> Mode -> IO ()
+setMode (Engine fp) m = withForeignPtr fp $ \ptr -> c_engineSetMode ptr (let (Mode m') = m in m')
+
+getConfig :: Engine -> IO Config
+getConfig (Engine fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineGetConfig ptr
+
+tryIt :: Engine -> IO (Either Config Int64)
+tryIt (Engine fp) = withForeignPtr fp $ \ptr ->
+  fromBorshBuffer =<< c_engineTryIt ptr
