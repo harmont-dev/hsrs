@@ -1,5 +1,11 @@
 # hsrs
 
+[![actions status](https://img.shields.io/github/actions/workflow/status/harmont-dev/hsrs/ci.yml?branch=main&logo=github)](https://github.com/harmont-dev/hsrs/actions)
+[![codecov](https://img.shields.io/codecov/c/gh/harmont-dev/hsrs?logo=codecov)](https://codecov.io/gh/harmont-dev/hsrs)
+[![crates.io](https://img.shields.io/crates/v/hsrs?logo=rust)](https://crates.io/crates/hsrs)
+[![minimum rustc 1.85](https://img.shields.io/badge/rustc-1.85+-blue?logo=rust)](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0.html)
+[![discord](https://img.shields.io/discord/1209263839632424990?logo=discord)](https://discord.gg/TcXYncqFWj)
+
 Call Rust from Haskell with type-safe, automatically generated FFI bindings.
 
 Annotate your Rust types and functions, run the code generator, and get idiomatic Haskell that handles memory management, serialization, and type conversions for you.
