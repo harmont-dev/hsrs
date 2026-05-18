@@ -13,9 +13,17 @@ license:       MIT
 license-file:  LICENSE
 author:        Marko Vejnovic
 maintainer:    marko@mesa.dev
+homepage:      https://github.com/harmont-dev/hsrs
+bug-reports:   https://github.com/harmont-dev/hsrs/issues
 category:      FFI, Foreign
 build-type:    Simple
+tested-with:   GHC == 9.6.7, GHC == 9.8.4, GHC == 9.10.1
 extra-doc-files: CHANGELOG.md
+
+source-repository head
+  type:     git
+  location: https://github.com/harmont-dev/hsrs
+  subdir:   hsrs-haskell
 
 library
   exposed-modules: Hsrs.Runtime
@@ -23,7 +31,7 @@ library
       base        >= 4.16 && < 5
     , borsh       >= 0.3  && < 0.4
     , bytestring  >= 0.11 && < 0.13
-    , text        >= 2.0  && < 2.2
+    , text        >= 2.0  && < 2.3
   hs-source-dirs: src
   default-language: Haskell2010
   ghc-options: -Wall
