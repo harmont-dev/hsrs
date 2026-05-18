@@ -1,20 +1,22 @@
 .PHONY: all run build-rust build-haskell codegen clean
 
-all: build-rust build-haskell
+all: build-rust codegen build-haskell
 
 build-rust:
 	cd quecto-vm && cargo build --release
 
-build-haskell: build-rust
+codegen: build-rust
+	mkdir -p quecto-repl/src
+	cargo run --manifest-path ../../hsrs-codegen/Cargo.toml -- \
+		quecto-vm/src/lib.rs -o quecto-repl/src/QuectoVm.hs --module QuectoVm
+
+build-haskell: codegen
 	cd quecto-repl && cabal build
 
 run: all
 	@cd quecto-repl && cabal run quecto-repl
 
-# Regenerate Haskell bindings (requires: cargo install hsrs-codegen)
-codegen:
-	hsrs-codegen quecto-vm/src/lib.rs -o quecto-repl/src/QuectoVm.hs --module QuectoVm
-
 clean:
 	cd quecto-vm && cargo clean
 	cd quecto-repl && cabal clean
+	rm -f quecto-repl/src/QuectoVm.hs

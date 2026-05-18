@@ -46,18 +46,9 @@ quecto> :quit
 quecto-vm/              Rust crate (the computation engine)
   src/lib.rs            QuectoVM with hsrs annotations
 quecto-repl/            Haskell project (the REPL frontend)
-  src/QuectoVm.hs      Generated bindings (checked in)
+  src/QuectoVm.hs      Generated bindings (created by make)
   app/Main.hs           REPL using haskeline
-Makefile                Builds Rust → Haskell → runs
-```
-
-## Regenerating bindings
-
-If you modify `quecto-vm/src/lib.rs`, regenerate the Haskell module:
-
-```sh
-cargo install hsrs-codegen
-make codegen
+Makefile                Builds Rust → codegen → Haskell → runs
 ```
 
 ## Linking troubleshooting
