@@ -1,3 +1,5 @@
+#![allow(clippy::too_many_lines, clippy::missing_errors_doc, clippy::missing_const_for_fn)]
+
 use std::path::Path;
 
 use syn::{Fields, FnArg, ImplItem, Item, Pat, ReturnType, Type};
@@ -192,6 +194,7 @@ fn extract_function_safety(attrs: &[syn::Attribute]) -> Option<FfiSafety> {
     None
 }
 
+#[allow(clippy::match_same_arms, clippy::unwrap_used)]
 fn extract_module_safety(attrs: &[syn::Attribute]) -> FfiSafety {
     for attr in attrs {
         let segs: Vec<_> = attr.path().segments.iter().map(|s| s.ident.to_string()).collect();
@@ -208,15 +211,17 @@ fn extract_module_safety(attrs: &[syn::Attribute]) -> FfiSafety {
                     if tok == "safety" {
                         // Next should be "="
                         if let Some(&eq) = tokens_iter.peek() {
-                            if eq.starts_with('=') {
+                            if let Some(rest) = eq.strip_prefix('=') {
                                 tokens_iter.next(); // consume "="
                                 // The value might be glued to "=" like "=unsafe"
-                                let val = if eq.len() > 1 {
-                                    eq[1..].trim_end_matches(',').to_string()
-                                } else if let Some(v) = tokens_iter.next() {
-                                    v.trim_end_matches(',').to_string()
+                                let val = if rest.is_empty() {
+                                    if let Some(v) = tokens_iter.next() {
+                                        v.trim_end_matches(',').to_owned()
+                                    } else {
+                                        continue;
+                                    }
                                 } else {
-                                    continue;
+                                    rest.trim_end_matches(',').to_owned()
                                 };
                                 return match val.as_str() {
                                     "safe" => FfiSafety::Safe,
@@ -381,6 +386,7 @@ fn parse_function(
     })
 }
 
+#[allow(clippy::indexing_slicing, clippy::shadow_unrelated)]
 fn resolve_type(
     ty: &Type,
     known_enums: &[FfiEnum],
@@ -461,6 +467,15 @@ fn resolve_type(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::needless_raw_string_hashes,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::semicolon_if_nothing_returned,
+    clippy::many_single_char_names,
+    clippy::doc_markdown
+)]
 mod tests {
     use super::*;
     use crate::ir::{FfiFunctionKind, FfiSafety};

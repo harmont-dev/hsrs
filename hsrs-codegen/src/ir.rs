@@ -45,6 +45,7 @@ pub struct FfiField {
 }
 
 /// An FFI-exported function or method.
+#[derive(Debug, Clone)]
 pub struct FfiFunction {
     pub rust_name: String,
     pub c_name: String,
@@ -58,6 +59,7 @@ pub struct FfiFunction {
 }
 
 /// Whether a function is a constructor, method, or destructor.
+#[derive(Debug, Clone)]
 pub enum FfiFunctionKind {
     Constructor,
     MutMethod,
@@ -66,7 +68,7 @@ pub enum FfiFunctionKind {
 }
 
 /// FFI safety level for Haskell foreign imports.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FfiSafety {
     Safe,
     Unsafe,
@@ -74,13 +76,14 @@ pub enum FfiSafety {
 }
 
 /// A parameter to an FFI function.
+#[derive(Debug, Clone)]
 pub struct FfiParam {
     pub name: String,
     pub ty: FfiType,
 }
 
 /// Rust types that can cross the FFI boundary.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FfiType {
     Int(u8),
     Uint(u8),
@@ -90,8 +93,8 @@ pub enum FfiType {
     Enum(String),
     Unit,
     ValueType(String),
-    Result(Box<FfiType>, Box<FfiType>),
-    Option(Box<FfiType>),
+    Result(Box<Self>, Box<Self>),
+    Option(Box<Self>),
     String,
-    Vec(Box<FfiType>),
+    Vec(Box<Self>),
 }

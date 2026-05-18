@@ -1,3 +1,15 @@
+#![allow(
+    clippy::format_push_string,
+    clippy::uninlined_format_args,
+    clippy::format_collect,
+    clippy::too_many_lines,
+    clippy::match_same_arms,
+    clippy::option_if_let_else,
+    clippy::must_use_candidate,
+    clippy::missing_const_for_fn,
+    clippy::expect_used
+)]
+
 use heck::{ToLowerCamelCase, ToUpperCamelCase};
 
 use crate::ir::{
@@ -86,7 +98,7 @@ fn generate_enum(out: &mut String, e: &FfiEnum, with_borsh: bool) {
         derives.join(", ")
     ));
     if with_borsh {
-        out.push_str(&format!("  deriving (BorshSize, ToBorsh, FromBorsh) via Word8\n"));
+        out.push_str("  deriving (BorshSize, ToBorsh, FromBorsh) via Word8\n");
     }
     out.push('\n');
     for (i, variant) in e.variants.iter().enumerate() {
@@ -460,6 +472,13 @@ fn unwrap_param(name: &str, ty: &FfiType) -> String {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::semicolon_if_nothing_returned,
+    clippy::many_single_char_names
+)]
 mod tests {
     use super::*;
     use crate::ir::{
