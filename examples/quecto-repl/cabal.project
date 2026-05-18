@@ -1,0 +1,5 @@
+packages: quecto-repl/
+
+-- Use the local hsrs-haskell package when building within the repo.
+-- If building standalone, cabal falls back to Hackage.
+optional-packages: ../../hsrs-haskell/

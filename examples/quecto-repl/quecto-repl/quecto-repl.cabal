@@ -1,0 +1,28 @@
+cabal-version: 2.4
+name:          quecto-repl
+version:       0.1.0
+synopsis:      A Haskell REPL backed by a Rust VM — hsrs example
+license:       MIT
+build-type:    Simple
+
+executable quecto-repl
+  main-is:          Main.hs
+  other-modules:    QuectoVm
+  hs-source-dirs:   app, src
+  build-depends:
+      base       >= 4.16 && < 5
+    , hsrs
+    , haskeline  >= 0.8  && < 0.9
+  extra-lib-dirs:   ../quecto-vm/target/release
+  default-language: Haskell2010
+  ghc-options:      -Wall
+
+  if os(darwin)
+    extra-libraries: quecto_vm
+    -- Rust static libraries require these system frameworks on macOS
+    ghc-options:
+      -optl-framework -optl-CoreFoundation
+      -optl-framework -optl-Security
+  else
+    -- Rust static libraries require these system libs on Linux
+    extra-libraries: quecto_vm pthread dl m
