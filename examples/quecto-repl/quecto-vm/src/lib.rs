@@ -69,7 +69,7 @@ mod quecto_vm {
         /// Divides register `a` by register `b`, returning an error on division by zero.
         ///
         /// Demonstrates `Result<T, E>` → `Either E T` mapping across the FFI boundary.
-        #[hsrs::function(safe)]
+        #[hsrs::function]
         pub fn safe_div(&mut self, a: Register, b: Register) -> Result<i64, VmError> {
             let divisor = self.registers[b as usize];
             if divisor == 0 {
@@ -84,7 +84,7 @@ mod quecto_vm {
         /// Returns the register value if non-zero, nothing otherwise.
         ///
         /// Demonstrates `Option<T>` → `Maybe T` mapping across the FFI boundary.
-        #[hsrs::function(safe)]
+        #[hsrs::function]
         pub fn nonzero(&self, r: Register) -> Option<i64> {
             let val = self.registers[r as usize];
             if val != 0 { Some(val) } else { None }
