@@ -1,29 +1,29 @@
-/// CPU register identifiers.
-///
-/// QuectoVM has two general-purpose registers.
-#[derive(Debug, PartialEq, Eq)]
-#[hsrs::enumeration]
-pub enum Register {
-    /// First general-purpose register.
-    Reg0,
-    /// Second general-purpose register.
-    Reg1,
-}
-
-/// An error produced by the VM.
-#[derive(Debug, PartialEq, Eq)]
-#[hsrs::value_type]
-pub struct VmError {
-    /// Numeric error code (1 = division by zero).
-    pub code: u32,
-}
-
 /// A minimal virtual machine with two registers and four arithmetic operations.
 ///
 /// Demonstrates every hsrs feature: enumerations, value types, opaque data
 /// types, and functions with primitive, `Result`, and `Option` returns.
-#[hsrs::module(value_types(VmError), safety = unsafe)]
+#[hsrs::module(safety = unsafe)]
 mod quecto_vm {
+    /// CPU register identifiers.
+    ///
+    /// QuectoVM has two general-purpose registers.
+    #[derive(Debug, PartialEq, Eq)]
+    #[hsrs::enumeration]
+    pub enum Register {
+        /// First general-purpose register.
+        Reg0,
+        /// Second general-purpose register.
+        Reg1,
+    }
+
+    /// An error produced by the VM.
+    #[derive(Debug, PartialEq, Eq)]
+    #[hsrs::value_type]
+    pub struct VmError {
+        /// Numeric error code (1 = division by zero).
+        pub code: u32,
+    }
+
     #[hsrs::data_type]
     pub struct QuectoVm {
         registers: [i64; 2],
