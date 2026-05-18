@@ -81,7 +81,7 @@ mod quecto_vm {
             }
         }
 
-        /// Returns the register value if non-zero, `None` otherwise.
+        /// Returns the register value if non-zero, nothing otherwise.
         ///
         /// Demonstrates `Option<T>` → `Maybe T` mapping across the FFI boundary.
         #[hsrs::function(safe)]

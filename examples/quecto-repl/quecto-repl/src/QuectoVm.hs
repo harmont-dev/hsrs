@@ -84,7 +84,7 @@ safeDiv :: QuectoVm -> Register -> Register -> IO (Either VmError Int64)
 safeDiv (QuectoVm fp) a b = withForeignPtr fp $ \ptr ->
   fromBorshBuffer =<< c_quectoVmSafeDiv ptr (let (Register a') = a in a') (let (Register b') = b in b')
 
--- | Returns the register value if non-zero, `None` otherwise.
+-- | Returns the register value if non-zero, nothing otherwise.
 --
 -- Demonstrates `Option<T>` → `Maybe T` mapping across the FFI boundary.
 nonzero :: QuectoVm -> Register -> IO (Maybe Int64)
