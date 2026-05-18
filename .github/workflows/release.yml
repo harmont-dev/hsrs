@@ -21,19 +21,37 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Publish hsrs-macros
-        run: cargo publish -p hsrs-macros --token ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs-macros") | .version')
+          if curl -sf "https://crates.io/api/v1/crates/hsrs-macros/$VERSION" > /dev/null 2>&1; then
+            echo "hsrs-macros@$VERSION already published, skipping"
+          else
+            cargo publish -p hsrs-macros --token ${{ secrets.CRATES_IO_TOKEN }}
+          fi
 
       - name: Wait for crates.io index
         run: sleep 30
 
       - name: Publish hsrs
-        run: cargo publish -p hsrs --token ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs") | .version')
+          if curl -sf "https://crates.io/api/v1/crates/hsrs/$VERSION" > /dev/null 2>&1; then
+            echo "hsrs@$VERSION already published, skipping"
+          else
+            cargo publish -p hsrs --token ${{ secrets.CRATES_IO_TOKEN }}
+          fi
 
       - name: Wait for crates.io index
         run: sleep 30
 
       - name: Publish hsrs-codegen
-        run: cargo publish -p hsrs-codegen --token ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs-codegen") | .version')
+          if curl -sf "https://crates.io/api/v1/crates/hsrs-codegen/$VERSION" > /dev/null 2>&1; then
+            echo "hsrs-codegen@$VERSION already published, skipping"
+          else
+            cargo publish -p hsrs-codegen --token ${{ secrets.CRATES_IO_TOKEN }}
+          fi
 
   hackage:
     name: Publish to Hackage
