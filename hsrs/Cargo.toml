@@ -16,3 +16,7 @@ borsh = { workspace = true }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+trybuild = "1"
+safer-ffi = { version = "0.2.0-rc1", features = ["alloc"] }
