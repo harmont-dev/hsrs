@@ -35,8 +35,7 @@ pub fn generate(parsed: &ParsedFile, module_name: &str) -> String {
         .modules
         .iter()
         .any(|m| m.functions.iter().any(|f| f.borsh_return || !f.borsh_params.is_empty()));
-    let has_borsh_enums =
-        !parsed.enums.is_empty() && (has_borsh_functions || has_value_types);
+    let has_borsh_enums = !parsed.enums.is_empty() && (has_borsh_functions || has_value_types);
 
     if has_value_types || has_borsh_enums {
         out.push_str("{-# LANGUAGE DerivingStrategies #-}\n");
