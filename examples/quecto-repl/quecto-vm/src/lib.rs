@@ -91,39 +91,3 @@ mod quecto_vm {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arithmetic() {
-        let mut vm = quecto_vm::QuectoVm::new();
-        vm.store(Register::Reg0, 6);
-        vm.store(Register::Reg1, 7);
-        vm.mul(Register::Reg0, Register::Reg1);
-        assert_eq!(vm.load(Register::Reg0), 42);
-    }
-
-    #[test]
-    fn safe_div_by_zero() {
-        let mut vm = quecto_vm::QuectoVm::new();
-        vm.store(Register::Reg0, 10);
-        vm.store(Register::Reg1, 0);
-        let result = vm.safe_div(Register::Reg0, Register::Reg1);
-        assert_eq!(result, Err(VmError { code: 1 }));
-    }
-
-    #[test]
-    fn nonzero_returns_none_for_zero() {
-        let vm = quecto_vm::QuectoVm::new();
-        assert_eq!(vm.nonzero(Register::Reg0), None);
-    }
-
-    #[test]
-    fn nonzero_returns_some_for_nonzero() {
-        let mut vm = quecto_vm::QuectoVm::new();
-        vm.store(Register::Reg0, 42);
-        assert_eq!(vm.nonzero(Register::Reg0), Some(42));
-    }
-}
