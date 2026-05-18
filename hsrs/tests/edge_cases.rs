@@ -4,13 +4,18 @@
 #![allow(
     dead_code,
     unused_variables,
-    clippy::unnecessary_wraps,
-    clippy::unused_self,
-    clippy::needless_pass_by_value,
-    clippy::no_effect_underscore_binding,
-    clippy::new_without_default,
+    clippy::exhaustive_enums,
+    clippy::exhaustive_structs,
+    clippy::expl_impl_clone_on_copy,
+    clippy::many_single_char_names,
+    clippy::missing_const_for_fn,
     clippy::must_use_candidate,
-    clippy::needless_pass_by_ref_mut
+    clippy::needless_pass_by_ref_mut,
+    clippy::needless_pass_by_value,
+    clippy::new_without_default,
+    clippy::no_effect_underscore_binding,
+    clippy::unnecessary_wraps,
+    clippy::unused_self
 )]
 
 // --- Enum edge cases ---
