@@ -67,8 +67,6 @@ pub fn enumeration(
 /// # Attributes
 ///
 /// - `safety = unsafe` -- forwarded to the code generator for Haskell-side safety annotations.
-/// - `value_types(A, B)` -- (optional) declare external types that cross the boundary via Borsh.
-///   Only needed for value types defined *outside* the module.
 ///
 /// # Example
 ///

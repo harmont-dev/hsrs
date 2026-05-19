@@ -33,14 +33,14 @@
 //! ## 1. Annotate your Rust code
 //!
 //! ```rust,ignore
-//! #[hsrs::value_type]
-//! pub struct Point {
-//!     pub x: i32,
-//!     pub y: i32,
-//! }
-//!
-//! #[hsrs::module(value_types(Point))]
+//! #[hsrs::module]
 //! mod canvas {
+//!     #[hsrs::value_type]
+//!     pub struct Point {
+//!         pub x: i32,
+//!         pub y: i32,
+//!     }
+//!
 //!     #[hsrs::data_type]
 //!     pub struct Canvas {
 //!         points: Vec<Point>,

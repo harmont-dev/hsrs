@@ -15,14 +15,14 @@ Annotate your Rust types and functions, run the code generator, and get idiomati
 ### 1. Annotate your Rust code
 
 ```rust
-#[hsrs::value_type]
-pub struct Point {
-    pub x: i32,
-    pub y: i32,
-}
-
-#[hsrs::module(value_types(Point))]
+#[hsrs::module]
 mod canvas {
+    #[hsrs::value_type]
+    pub struct Point {
+        pub x: i32,
+        pub y: i32,
+    }
+
     #[hsrs::data_type]
     pub struct Canvas {
         points: Vec<Point>,
@@ -123,20 +123,20 @@ This pulls in Borsh serialization automatically — no extra dependencies needed
 ### Rust
 
 ```rust
-#[derive(Debug, PartialEq, Eq)]
-#[hsrs::enumeration]
-pub enum Register { Reg0, Reg1, Count }
-
-#[derive(Debug, PartialEq, Eq)]
-#[hsrs::value_type]
-pub struct Point { pub x: i32, pub y: i32 }
-
-#[derive(Debug, PartialEq, Eq)]
-#[hsrs::value_type]
-pub struct VmError { pub code: u32 }
-
-#[hsrs::module(value_types(Point, VmError))]
+#[hsrs::module]
 mod quecto_vm {
+    #[derive(Debug, PartialEq, Eq)]
+    #[hsrs::enumeration]
+    pub enum Register { Reg0, Reg1, Count }
+
+    #[derive(Debug, PartialEq, Eq)]
+    #[hsrs::value_type]
+    pub struct Point { pub x: i32, pub y: i32 }
+
+    #[derive(Debug, PartialEq, Eq)]
+    #[hsrs::value_type]
+    pub struct VmError { pub code: u32 }
+
     #[hsrs::data_type]
     pub struct QuectoVm {
         registers: [i64; Register::Count as usize],
