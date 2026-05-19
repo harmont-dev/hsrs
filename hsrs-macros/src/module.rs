@@ -15,24 +15,13 @@ use syn::{
     parse::{Parse, ParseStream},
 };
 
-struct ModuleAttr {
-    value_type_names: HashSet<String>,
-}
+struct ModuleAttr;
 
 impl Parse for ModuleAttr {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let mut value_type_names = HashSet::new();
         while !input.is_empty() {
             let ident: Ident = input.parse()?;
             match ident.to_string().as_str() {
-                "value_types" => {
-                    let content;
-                    syn::parenthesized!(content in input);
-                    let names = content.parse_terminated(Ident::parse, syn::Token![,])?;
-                    for name in names {
-                        value_type_names.insert(name.to_string());
-                    }
-                },
                 "safety" => {
                     let _: syn::Token![=] = input.parse()?;
                     let _safety_value: Ident = input.call(Ident::parse_any)?;
@@ -49,14 +38,14 @@ impl Parse for ModuleAttr {
                 let _: syn::Token![,] = input.parse()?;
             }
         }
-        Ok(Self { value_type_names })
+        Ok(Self)
     }
 }
 
 #[allow(clippy::too_many_lines)]
 pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
-    let module_attr: ModuleAttr = syn::parse2(attr)?;
-    let mut value_type_names = module_attr.value_type_names;
+    let _module_attr: ModuleAttr = syn::parse2(attr)?;
+    let mut value_type_names = HashSet::new();
 
     let mut input: ItemMod = syn::parse2(item)?;
     let mod_name = input.ident.clone();
