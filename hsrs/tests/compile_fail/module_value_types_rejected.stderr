@@ -1,0 +1,5 @@
+error: unknown module attribute: `value_types`
+ --> tests/compile_fail/module_value_types_rejected.rs:7:16
+  |
+7 | #[hsrs::module(value_types(Point))]
+  |                ^^^^^^^^^^^
