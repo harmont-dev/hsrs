@@ -1,4 +1,4 @@
 [default]
 workspace = true
 exclude = ["hsrs-macros"]
-exclude-files = ["tests/*"]
+exclude-files = ["*/tests/*", "hsrs-codegen/src/main.rs"]
