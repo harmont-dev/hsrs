@@ -217,8 +217,6 @@ fn extract_module_safety(attrs: &[syn::Attribute]) -> FfiSafety {
             if let syn::Meta::List(list) = &attr.meta {
                 let token_str = list.tokens.to_string();
                 // Look for `safety = <ident>` pattern in the token string.
-                // We need to be careful because the string may also contain
-                // things like `value_types(Foo, Bar)`.
                 let mut tokens_iter = token_str.split_whitespace().peekable();
                 while let Some(tok) = tokens_iter.next() {
                     // Handle tokens that may be glued together like "safety="
@@ -580,11 +578,11 @@ mod tests {
     #[test]
     fn module_level_safety_with_value_types() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Foo { pub x: i32 }
-
-            #[hsrs::module(value_types(Foo), safety = unsafe)]
+            #[hsrs::module(safety = unsafe)]
             mod example {
+                #[hsrs::value_type]
+                pub struct Foo { pub x: i32 }
+
                 #[hsrs::data_type]
                 pub struct Example { val: i32 }
                 impl Example {
@@ -774,11 +772,11 @@ mod tests {
     #[test]
     fn resolves_value_type_param() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Coord { pub x: i32, pub y: i32 }
-
-            #[hsrs::module(value_types(Coord))]
+            #[hsrs::module]
             mod geo {
+                #[hsrs::value_type]
+                pub struct Coord { pub x: i32, pub y: i32 }
+
                 #[hsrs::data_type]
                 pub struct Geo { x: i32 }
                 impl Geo {
@@ -795,11 +793,11 @@ mod tests {
     #[test]
     fn resolves_result_return_type() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Err { pub code: u32 }
-
-            #[hsrs::module(value_types(Err))]
+            #[hsrs::module]
             mod op {
+                #[hsrs::value_type]
+                pub struct Err { pub code: u32 }
+
                 #[hsrs::data_type]
                 pub struct Op { x: i32 }
                 impl Op {
@@ -962,11 +960,11 @@ mod tests {
     #[test]
     fn detects_borsh_return_for_value_type() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Pos { pub x: i32 }
-
-            #[hsrs::module(value_types(Pos))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct Pos { pub x: i32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -982,11 +980,11 @@ mod tests {
     #[test]
     fn detects_borsh_return_for_result() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct E { pub code: u32 }
-
-            #[hsrs::module(value_types(E))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct E { pub code: u32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -1036,11 +1034,11 @@ mod tests {
     #[test]
     fn detects_borsh_params() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Cfg { pub level: u32 }
-
-            #[hsrs::module(value_types(Cfg))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct Cfg { pub level: u32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -1466,11 +1464,11 @@ mod tests {
     fn vec_of_value_type() {
         let parsed = parse_source(
             r#"
-            #[hsrs::value_type]
-            pub struct Point { pub x: i32, pub y: i32 }
-
-            #[hsrs::module(value_types(Point))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct Point { pub x: i32, pub y: i32 }
+
                 #[hsrs::data_type]
                 pub struct S { x: i32 }
                 impl S {
@@ -1532,7 +1530,7 @@ mod tests {
             pub struct Point { pub x: i32, pub y: i32 }
         "#;
         let module_src = r#"
-            #[hsrs::module(value_types(Point))]
+            #[hsrs::module]
             mod canvas {
                 #[hsrs::data_type]
                 pub struct Canvas { x: i32 }
@@ -1774,14 +1772,14 @@ mod tests {
     #[test]
     fn result_with_nested_value_types() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Ok { pub val: i64 }
-
-            #[hsrs::value_type]
-            pub struct Err { pub code: u32 }
-
-            #[hsrs::module(value_types(Ok, Err))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct Ok { pub val: i64 }
+
+                #[hsrs::value_type]
+                pub struct Err { pub code: u32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -1804,11 +1802,11 @@ mod tests {
     #[test]
     fn option_of_value_type() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct Item { pub id: u64 }
-
-            #[hsrs::module(value_types(Item))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct Item { pub id: u64 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -1903,13 +1901,13 @@ mod tests {
     #[test]
     fn multiple_borsh_params_detected() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct A { pub x: i32 }
-            #[hsrs::value_type]
-            pub struct B { pub y: i32 }
-
-            #[hsrs::module(value_types(A, B))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct A { pub x: i32 }
+                #[hsrs::value_type]
+                pub struct B { pub y: i32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
@@ -1930,11 +1928,11 @@ mod tests {
     #[test]
     fn mixed_borsh_and_primitive_params() {
         let src = r#"
-            #[hsrs::value_type]
-            pub struct V { pub x: i32 }
-
-            #[hsrs::module(value_types(V))]
+            #[hsrs::module]
             mod m {
+                #[hsrs::value_type]
+                pub struct V { pub x: i32 }
+
                 #[hsrs::data_type]
                 pub struct T { x: i32 }
                 impl T {
