@@ -70,23 +70,23 @@ fn full_featured_round_trip() {
             West,
         }
 
-        /// A 2D position.
-        #[derive(Debug, PartialEq, Eq)]
-        #[hsrs::value_type]
-        pub struct Position {
-            pub x: i32,
-            pub y: i32,
-        }
-
-        /// Error from the navigator.
-        #[hsrs::value_type]
-        pub struct NavError {
-            pub code: u32,
-        }
-
         /// Navigation engine.
-        #[hsrs::module(value_types(Position, NavError))]
+        #[hsrs::module]
         mod navigator {
+            /// A 2D position.
+            #[derive(Debug, PartialEq, Eq)]
+            #[hsrs::value_type]
+            pub struct Position {
+                pub x: i32,
+                pub y: i32,
+            }
+
+            /// Error from the navigator.
+            #[hsrs::value_type]
+            pub struct NavError {
+                pub code: u32,
+            }
+
             #[hsrs::data_type]
             pub struct Navigator {
                 x: i32,
@@ -210,13 +210,13 @@ fn multiple_modules_round_trip() {
 #[test]
 fn borsh_module_imports_hsrs_runtime() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct State {
-            pub x: i32,
-        }
-
-        #[hsrs::module(value_types(State))]
+        #[hsrs::module]
         mod engine {
+            #[hsrs::value_type]
+            pub struct State {
+                pub x: i32,
+            }
+
             #[hsrs::data_type]
             pub struct Engine { x: i32 }
             impl Engine {
@@ -236,13 +236,13 @@ fn borsh_module_imports_hsrs_runtime() {
 #[test]
 fn borsh_param_uses_with_borsh_arg() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Config {
-            pub level: u32,
-        }
-
-        #[hsrs::module(value_types(Config))]
+        #[hsrs::module]
         mod engine {
+            #[hsrs::value_type]
+            pub struct Config {
+                pub level: u32,
+            }
+
             #[hsrs::data_type]
             pub struct Engine { x: i32 }
             impl Engine {
@@ -280,11 +280,11 @@ fn string_type_round_trip() {
 #[test]
 fn vec_type_round_trip() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Point { pub x: i32, pub y: i32 }
-
-        #[hsrs::module(value_types(Point))]
+        #[hsrs::module]
         mod canvas {
+            #[hsrs::value_type]
+            pub struct Point { pub x: i32, pub y: i32 }
+
             #[hsrs::data_type]
             pub struct Canvas { x: i32 }
             impl Canvas {
@@ -308,18 +308,18 @@ fn kitchen_sink_all_types() {
         #[hsrs::enumeration]
         pub enum Status { Active, Inactive, Pending }
 
-        #[hsrs::value_type]
-        pub struct Config {
-            pub max_size: u64,
-        }
-
-        #[hsrs::value_type]
-        pub struct Error {
-            pub code: u32,
-        }
-
-        #[hsrs::module(value_types(Config, Error))]
+        #[hsrs::module]
         mod engine {
+            #[hsrs::value_type]
+            pub struct Config {
+                pub max_size: u64,
+            }
+
+            #[hsrs::value_type]
+            pub struct Error {
+                pub code: u32,
+            }
+
             #[hsrs::data_type]
             pub struct Engine { x: i32 }
 
@@ -379,14 +379,14 @@ fn multiple_modules_in_one_file() {
 #[test]
 fn string_in_value_type_field() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Person {
-            pub name: String,
-            pub age: u32,
-        }
-
-        #[hsrs::module(value_types(Person))]
+        #[hsrs::module]
         mod db {
+            #[hsrs::value_type]
+            pub struct Person {
+                pub name: String,
+                pub age: u32,
+            }
+
             #[hsrs::data_type]
             pub struct Db { x: i32 }
             impl Db {
@@ -403,14 +403,14 @@ fn string_in_value_type_field() {
 #[test]
 fn vec_in_value_type_field() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Batch {
-            pub items: Vec<u32>,
-            pub label: String,
-        }
-
-        #[hsrs::module(value_types(Batch))]
+        #[hsrs::module]
         mod proc {
+            #[hsrs::value_type]
+            pub struct Batch {
+                pub items: Vec<u32>,
+                pub label: String,
+            }
+
             #[hsrs::data_type]
             pub struct Proc { x: i32 }
             impl Proc {
@@ -465,11 +465,11 @@ fn module_with_all_method_kinds() {
 #[test]
 fn module_with_borsh_param_no_borsh_return() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Config { pub level: u32 }
-
-        #[hsrs::module(value_types(Config))]
+        #[hsrs::module]
         mod srv {
+            #[hsrs::value_type]
+            pub struct Config { pub level: u32 }
+
             #[hsrs::data_type]
             pub struct Srv { x: i32 }
             impl Srv {
@@ -486,11 +486,11 @@ fn module_with_borsh_param_no_borsh_return() {
 #[test]
 fn mixed_safety_with_borsh() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct V { pub x: i32 }
-
-        #[hsrs::module(value_types(V), safety = unsafe)]
+        #[hsrs::module(safety = unsafe)]
         mod fast {
+            #[hsrs::value_type]
+            pub struct V { pub x: i32 }
+
             #[hsrs::data_type]
             pub struct Fast { x: i32 }
             impl Fast {
@@ -512,11 +512,11 @@ fn enum_and_value_type_in_same_function() {
         #[hsrs::enumeration]
         pub enum Mode { Fast, Slow }
 
-        #[hsrs::value_type]
-        pub struct Cfg { pub timeout: u64 }
-
-        #[hsrs::module(value_types(Cfg))]
+        #[hsrs::module]
         mod app {
+            #[hsrs::value_type]
+            pub struct Cfg { pub timeout: u64 }
+
             #[hsrs::data_type]
             pub struct App { x: i32 }
             impl App {
@@ -533,14 +533,14 @@ fn enum_and_value_type_in_same_function() {
 #[test]
 fn result_with_value_type_ok_and_err() {
     let src = r#"
-        #[hsrs::value_type]
-        pub struct Good { pub val: i64 }
-
-        #[hsrs::value_type]
-        pub struct Bad { pub code: u32 }
-
-        #[hsrs::module(value_types(Good, Bad))]
+        #[hsrs::module]
         mod op {
+            #[hsrs::value_type]
+            pub struct Good { pub val: i64 }
+
+            #[hsrs::value_type]
+            pub struct Bad { pub code: u32 }
+
             #[hsrs::data_type]
             pub struct Op { x: i32 }
             impl Op {
@@ -561,13 +561,13 @@ fn haddock_on_all_item_types() {
         #[hsrs::enumeration]
         pub enum Dir { Up, Down }
 
-        /// A coordinate.
-        #[hsrs::value_type]
-        pub struct Pos { pub x: i32 }
-
         /// The nav module.
-        #[hsrs::module(value_types(Pos))]
+        #[hsrs::module]
         mod nav {
+            /// A coordinate.
+            #[hsrs::value_type]
+            pub struct Pos { pub x: i32 }
+
             #[hsrs::data_type]
             pub struct Nav { x: i32 }
             impl Nav {
