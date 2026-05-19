@@ -5,10 +5,34 @@
 //! idiomatic Haskell with automatic memory management and Borsh
 //! serialization.
 //!
-//! # Example
+//! # Quick start
+//!
+//! **Rust side** — add `hsrs` to your crate:
+//!
+//! ```toml
+//! [lib]
+//! crate-type = ["lib", "staticlib"]
+//!
+//! [dependencies]
+//! hsrs = "0.1"
+//! ```
+//!
+//! **Haskell side** — add the runtime package:
+//!
+//! ```cabal
+//! build-depends:
+//!     hsrs >= 0.1 && < 0.2
+//! ```
+//!
+//! **Install the code generator:**
+//!
+//! ```sh
+//! cargo install hsrs-codegen
+//! ```
+//!
+//! ## 1. Annotate your Rust code
 //!
 //! ```rust,ignore
-//! #[derive(Debug, PartialEq)]
 //! #[hsrs::value_type]
 //! pub struct Point {
 //!     pub x: i32,
@@ -41,27 +65,27 @@
 //! }
 //! ```
 //!
-//! Generate bindings:
+//! ## 2. Generate Haskell bindings
 //!
 //! ```sh
-//! cargo run -p hsrs-codegen -- src/lib.rs -o Bindings.hs
+//! hsrs-codegen src/lib.rs -o Bindings.hs
 //! ```
 //!
-//! The generated Haskell:
+//! ## 3. Use from Haskell
 //!
 //! ```haskell
-//! data CanvasRaw
-//! newtype Canvas = Canvas (ForeignPtr CanvasRaw)
+//! import Bindings
 //!
-//! data Point = Point
-//!   { pointX :: Int32
-//!   , pointY :: Int32
-//!   } deriving (Generic, Eq, Show)
-//!
-//! new      :: IO Canvas
-//! addPoint :: Canvas -> Point -> IO ()
-//! count    :: Canvas -> IO Word64
+//! main :: IO ()
+//! main = do
+//!   c <- new
+//!   addPoint c (Point 10 20)
+//!   n <- count c
+//!   print n  -- 1
 //! ```
+//!
+//! Memory is managed automatically via `ForeignPtr`, and complex types
+//! like `Point` are serialized across the boundary with Borsh.
 //!
 //! # Annotations
 //!
