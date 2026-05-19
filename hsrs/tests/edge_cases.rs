@@ -44,26 +44,6 @@ pub enum BareEnum {
     B,
 }
 
-// --- Value type edge cases ---
-
-#[hsrs::value_type]
-pub struct OneField {
-    pub val: i64,
-}
-
-#[hsrs::value_type]
-pub struct AllPrimitives {
-    pub a: i8,
-    pub b: i16,
-    pub c: i32,
-    pub d: i64,
-    pub e: u8,
-    pub f: u16,
-    pub g: u32,
-    pub h: u64,
-    pub i: bool,
-}
-
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[hsrs::value_type]
 pub struct DerivedValueType {
@@ -182,8 +162,26 @@ mod enum_user {
     }
 }
 
-#[hsrs::module(value_types(OneField, AllPrimitives))]
+#[hsrs::module]
 mod borsh_user {
+    #[hsrs::value_type]
+    pub struct BorshOneField {
+        pub val: i64,
+    }
+
+    #[hsrs::value_type]
+    pub struct BorshAllPrimitives {
+        pub a: i8,
+        pub b: i16,
+        pub c: i32,
+        pub d: i64,
+        pub e: u8,
+        pub f: u16,
+        pub g: u32,
+        pub h: u64,
+        pub i: bool,
+    }
+
     #[hsrs::data_type]
     pub struct BorshUser {
         val: i32,
@@ -196,25 +194,30 @@ mod borsh_user {
         }
 
         #[hsrs::function]
-        pub fn get_field(&self) -> OneField {
-            OneField { val: 0 }
+        pub fn get_field(&self) -> BorshOneField {
+            BorshOneField { val: 0 }
         }
 
         #[hsrs::function]
-        pub fn set_field(&mut self, f: OneField) {
+        pub fn set_field(&mut self, f: BorshOneField) {
             let _ = f;
         }
 
         #[hsrs::function]
-        pub fn roundtrip(&mut self, p: AllPrimitives) -> OneField {
+        pub fn roundtrip(&mut self, p: BorshAllPrimitives) -> BorshOneField {
             let _ = p;
-            OneField { val: 0 }
+            BorshOneField { val: 0 }
         }
     }
 }
 
-#[hsrs::module(value_types(OneField))]
+#[hsrs::module]
 mod fallible {
+    #[hsrs::value_type]
+    pub struct FallibleOneField {
+        pub val: i64,
+    }
+
     #[hsrs::data_type]
     pub struct Fallible {
         val: i32,
@@ -227,7 +230,7 @@ mod fallible {
         }
 
         #[hsrs::function]
-        pub fn try_get(&self) -> Result<i64, OneField> {
+        pub fn try_get(&self) -> Result<i64, FallibleOneField> {
             Ok(0)
         }
 
@@ -268,8 +271,13 @@ mod fast_module {
     }
 }
 
-#[hsrs::module(value_types(OneField), safety = unsafe)]
+#[hsrs::module(safety = unsafe)]
 mod combined_attrs {
+    #[hsrs::value_type]
+    pub struct CombinedOneField {
+        pub val: i64,
+    }
+
     #[hsrs::data_type]
     pub struct Combined {
         val: i32,
@@ -282,13 +290,13 @@ mod combined_attrs {
         }
 
         #[hsrs::function]
-        pub fn get(&self) -> OneField {
-            OneField { val: 0 }
+        pub fn get(&self) -> CombinedOneField {
+            CombinedOneField { val: 0 }
         }
 
         #[hsrs::function(safe)]
-        pub fn slow_get(&self) -> OneField {
-            OneField { val: 0 }
+        pub fn slow_get(&self) -> CombinedOneField {
+            CombinedOneField { val: 0 }
         }
     }
 }
