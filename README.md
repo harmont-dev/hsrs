@@ -44,7 +44,8 @@ mod canvas {
 ### 2. Generate Haskell bindings
 
 ```sh
-cargo run -p hsrs-codegen -- src/lib.rs -o Bindings.hs
+cargo install hsrs-codegen
+hsrs-codegen src/lib.rs -o Bindings.hs
 ```
 
 ### 3. Use from Haskell
