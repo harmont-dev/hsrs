@@ -1,6 +1,6 @@
 cabal-version: 2.4
 name:          hsrs
-version:       0.1.0.0
+version:       0.0.0.0
 synopsis:      Runtime support for hsrs-generated Haskell FFI bindings
 description:
   Provides the Haskell-side runtime needed by code generated

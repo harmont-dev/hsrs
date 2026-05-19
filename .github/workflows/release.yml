@@ -20,13 +20,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i "0,/version = \"0.0.0-dev\"/s//version = \"$VERSION\"/" hsrs-macros/Cargo.toml
+          sed -i "0,/version = \"0.0.0-dev\"/s//version = \"$VERSION\"/" hsrs/Cargo.toml
+          sed -i "0,/version = \"0.0.0-dev\"/s//version = \"$VERSION\"/" hsrs-codegen/Cargo.toml
+          sed -i "s/hsrs-macros = { version = \"0.0.0-dev\"/hsrs-macros = { version = \"$VERSION\"/" hsrs/Cargo.toml
+          cargo check --workspace
+
       - name: Publish hsrs-macros
         run: |
-          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs-macros") | .version')
           if curl -sf "https://crates.io/api/v1/crates/hsrs-macros/$VERSION" > /dev/null 2>&1; then
             echo "hsrs-macros@$VERSION already published, skipping"
           else
-            cargo publish -p hsrs-macros --token ${{ secrets.CRATES_IO_TOKEN }}
+            cargo publish -p hsrs-macros --token ${{ secrets.CRATES_IO_TOKEN }} --allow-dirty
           fi
 
       - name: Wait for crates.io index
@@ -34,11 +43,10 @@ jobs:
 
       - name: Publish hsrs
         run: |
-          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs") | .version')
           if curl -sf "https://crates.io/api/v1/crates/hsrs/$VERSION" > /dev/null 2>&1; then
             echo "hsrs@$VERSION already published, skipping"
           else
-            cargo publish -p hsrs --token ${{ secrets.CRATES_IO_TOKEN }}
+            cargo publish -p hsrs --token ${{ secrets.CRATES_IO_TOKEN }} --allow-dirty
           fi
 
       - name: Wait for crates.io index
@@ -46,11 +54,10 @@ jobs:
 
       - name: Publish hsrs-codegen
         run: |
-          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="hsrs-codegen") | .version')
           if curl -sf "https://crates.io/api/v1/crates/hsrs-codegen/$VERSION" > /dev/null 2>&1; then
             echo "hsrs-codegen@$VERSION already published, skipping"
           else
-            cargo publish -p hsrs-codegen --token ${{ secrets.CRATES_IO_TOKEN }}
+            cargo publish -p hsrs-codegen --token ${{ secrets.CRATES_IO_TOKEN }} --allow-dirty
           fi
 
   hackage:
@@ -66,8 +73,22 @@ jobs:
           ghc-version: "9.6"
           cabal-version: "3.14"
 
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          CABAL_VERSION=$(echo "$VERSION" | sed 's/\./\./g; s/^\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)$/\1.\2.\3.0/')
+          sed -i "s/^version:       0.0.0.0/version:       $CABAL_VERSION/" hsrs.cabal
+
       - name: Build sdist
         run: cabal sdist
 
       - name: Upload to Hackage
-        run: cabal upload --publish dist-newstyle/sdist/hsrs-*.tar.gz --token ${{ secrets.HACKAGE_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          CABAL_VERSION=$(echo "$VERSION" | sed 's/^\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)$/\1.\2.\3.0/')
+          TARBALL="dist-newstyle/sdist/hsrs-${CABAL_VERSION}.tar.gz"
+          if curl -sf "https://hackage.haskell.org/package/hsrs-${CABAL_VERSION}" > /dev/null 2>&1; then
+            echo "hsrs@$CABAL_VERSION already published on Hackage, skipping"
+          else
+            cabal upload --publish "$TARBALL" --token ${{ secrets.HACKAGE_TOKEN }}
+          fi
