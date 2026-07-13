@@ -197,4 +197,8 @@ nonzero   :: QuectoVm -> Register -> IO (Maybe Int64)
 
 ## License
 
-MIT OR Apache-2.0
+Custom license (source-available). Based on the MIT license with an entity exclusion clause.
+See [LICENSE](LICENSE) for full terms.
+
+**Note:** This software was previously dual-licensed under MIT OR Apache-2.0. Versions prior
+to this change remain available under those terms.
