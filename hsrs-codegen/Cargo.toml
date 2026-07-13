@@ -2,7 +2,7 @@
 name = "hsrs-codegen"
 version = "0.0.0-dev"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license-file = "../LICENSE"
 description = "Haskell code generator for hsrs FFI bindings"
 repository = "https://github.com/harmont-dev/hsrs"
 readme = "../README.md"
