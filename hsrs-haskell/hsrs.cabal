@@ -9,7 +9,7 @@ description:
   to add @hsrs@ to their @build-depends@ — the @borsh@ package
   is pulled in transitively.
 
-license:       MIT
+license:       NONE
 license-file:  LICENSE
 author:        Marko Vejnovic
 maintainer:    marko@mesa.dev
